@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071827">
+  <meta name="description" content="Laboratorio Antü: Misión Seguridad del Paciente. Videojuego educativo 3D para formación técnica farmacéutica.">
+  <title>Laboratorio Antü: Misión Seguridad del Paciente</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="app">
+    <section id="start-screen" class="screen start-screen">
+      <div class="start-card">
+        <div class="brand-mark">✚</div>
+        <p class="eyebrow">SIMULADOR EDUCATIVO 3D</p>
+        <h1>LABORATORIO <span>ANTÜ</span></h1>
+        <p class="eyebrow">MISIÓN SEGURIDAD DEL PACIENTE</p>
+        <p class="intro">Evalúa tus competencias técnicas en cálculos, concentraciones y farmacología dermatológica.</p>
+        <label for="player-name">Nombre del jugador</label>
+        <input id="player-name" maxlength="24" autocomplete="name" placeholder="Escribe tu nombre">
+        <div class="start-actions">
+          <button id="new-game" class="primary">Nueva partida</button>
+          <button id="continue-game" class="secondary">Continuar partida</button>
+        </div>
+        <div class="start-links">
+          <button id="open-ranking" class="text-button">Ranking local</button>
+          <button id="open-settings" class="text-button">Configuración</button>
+        </div>
+        <p class="small-note">Partida individual · Formación técnica farmacéutica · Modo evaluación</p>
+      </div>
+      <div class="start-decoration decor-one"></div>
+      <div class="start-decoration decor-two"></div>
+    </section>
+
+    <section id="game-screen" class="screen game-screen hidden">
+      <div id="scene-container" aria-label="Escenario 3D de farmacia"></div>
+      <header class="hud-top">
+        <div class="hud-brand"><span>✚</span> LABORATORIO ANTÜ</div>
+        <div class="hud-player"><span id="hud-name">Jugador</span><b id="hud-level">Nivel 1</b></div>
+        <div class="hud-stats"><span>★ <b id="hud-score">0</b> XP</span><span>◎ <b id="hud-missions">0/5</b></span></div>
+        <button id="pause-button" class="icon-button" aria-label="Pausar">Ⅱ</button>
+      </header>
+      <div class="mission-panel">
+        <p class="eyebrow">MISIÓN ACTUAL</p>
+        <h2 id="mission-title">Explora la farmacia</h2>
+        <p id="mission-description">Acércate al punto de misión y presiona E.</p>
+        <div class="progress-track"><div id="mission-progress"></div></div>
+      </div>
+      <div class="interaction-hint" id="interaction-hint">WASD para moverte · E para interactuar</div>
+      <div class="crosshair">+</div>
+      <div class="mobile-controls" id="mobile-controls">
+        <div class="dpad">
+          <button data-move="forward">▲</button>
+          <div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
+        </div>
+        <button id="mobile-interact" class="mobile-action">INTERACTUAR</button>
+      </div>
+      <div class="hud-bottom">
+        <button id="missions-button" class="hud-button">☷ Misiones</button>
+        <button id="sound-button" class="hud-button">♫ Sonido: Sí</button>
+        <button id="save-button" class="hud-button">Guardar</button>
+      </div>
+    </section>
+  </main>
+
+  <section id="modal-layer" class="modal-layer hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" class="modal-close" aria-label="Cerrar">×</button>
+      <div id="modal-content"></div>
+    </div>
+  </section>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
