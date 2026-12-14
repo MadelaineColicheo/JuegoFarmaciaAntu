@@ -100,20 +100,22 @@ function moveCharacterTo(stationId) {
   if (!station) return;
   
   const character = $("character");
+  
+  // Obtener posición de la estación como porcentaje del contenedor
   const scene = document.querySelector('.map-scene');
   const sceneRect = scene.getBoundingClientRect();
   const stationRect = station.getBoundingClientRect();
   
-  // Calcular posición relativa al contenedor
-  const left = stationRect.left - sceneRect.left + stationRect.width / 2;
-  const top = stationRect.top - sceneRect.top + stationRect.height / 2 + 20;
+  // Calcular posición centrada en la estación
+  const leftPercent = ((stationRect.left - sceneRect.left + stationRect.width / 2) / sceneRect.width) * 100;
+  const topPercent = ((stationRect.top - sceneRect.top + stationRect.height / 2) / sceneRect.height) * 100;
   
-  character.style.left = `${left}px`;
-  character.style.top = `${top}px`;
+  character.style.left = `${leftPercent}%`;
+  character.style.top = `${topPercent}%`;
+  character.style.transform = 'translate(-50%, -50%)';
   character.classList.add('moving');
   characterMoving = true;
   
-  // Quitar animación de rebote al terminar
   setTimeout(() => {
     character.classList.remove('moving');
     characterMoving = false;
