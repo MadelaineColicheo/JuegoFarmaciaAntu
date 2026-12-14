@@ -258,7 +258,7 @@ h1 span { color: var(--teal); }
 .map-scene {
   position: relative;
   width: 100%;
-  height: 420px;
+  height: 500px;
   border-radius: 20px;
   overflow: hidden;
   margin-bottom: 25px;
@@ -275,6 +275,7 @@ h1 span { color: var(--teal); }
     linear-gradient(#1a465533 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
 .map-lines {
   position: absolute;
   inset: 0;
@@ -284,33 +285,34 @@ h1 span { color: var(--teal); }
   pointer-events: none;
 }
 
-.map-line {
+.map-line-square {
   stroke: #38d6c3;
-  stroke-width: 0.25;
-  stroke-opacity: 0.5;
+  stroke-width: 0.3;
+  stroke-opacity: 0.6;
   stroke-dasharray: 1 0.5;
   animation: lineFlow 3s linear infinite;
+  filter: drop-shadow(0 0 2px #38d6c3);
+}
+
+.map-line {
+  stroke: #38d6c3;
+  stroke-width: 0.3;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 1 0.5;
+  animation: lineFlow 3s linear infinite;
+  filter: drop-shadow(0 0 2px #38d6c3);
 }
 
 .map-line-diagonal {
   stroke: #38d6c3;
-  stroke-width: 0.15;
-  stroke-opacity: 0.25;
+  stroke-width: 0.2;
+  stroke-opacity: 0.3;
   stroke-dasharray: 0.8 0.8;
 }
 
 @keyframes lineFlow {
   0% { stroke-dashoffset: 0; }
   100% { stroke-dashoffset: -3; }
-}
-
-/* Asegurar que las estaciones queden sobre las líneas */
-.station {
-  z-index: 2;
-}
-
-.character {
-  z-index: 5;
 }
 
 .station {
@@ -322,20 +324,21 @@ h1 span { color: var(--teal); }
 }
 
 .station:hover {
-  transform: translate(-50%, -50%) scale(1.15);
+  transform: translate(-50%, -50%) scale(1.08);
 }
 
 .station-marker {
-  width: 70px;
-  height: 70px;
-  border-radius: 50%;
+  width: 120px;
+  height: 120px;
+  border-radius: 16px;
   background: linear-gradient(145deg, #102d40, #071827);
   border: 3px solid var(--teal);
   display: grid;
   place-items: center;
-  font-size: 32px;
+  font-size: 56px;
   box-shadow: 0 0 20px #38d6c366, 0 8px 20px #00000066;
   animation: pulse 2s ease-in-out infinite;
+  position: relative;
 }
 
 .station.completed .station-marker {
@@ -343,15 +346,14 @@ h1 span { color: var(--teal); }
   box-shadow: 0 0 20px #4cdb9c66, 0 8px 20px #00000066;
 }
 
-/* Misión 1 destacada */
 .station[data-station="1"] .station-marker {
   border-color: var(--gold);
   border-width: 4px;
   box-shadow: 0 0 30px #ffc86baa, 0 0 60px #ffc86b66, 0 8px 20px #00000066;
   animation: pulseGold 1.5s ease-in-out infinite;
-  width: 80px;
-  height: 80px;
-  font-size: 36px;
+  width: 140px;
+  height: 140px;
+  font-size: 64px;
 }
 
 .station[data-station="1"] .station-label {
@@ -363,14 +365,14 @@ h1 span { color: var(--teal); }
 
 .station-badge {
   position: absolute;
-  top: -30px;
+  top: -35px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--gold);
   color: #05212c;
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 10px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
   white-space: nowrap;
@@ -388,13 +390,13 @@ h1 span { color: var(--teal); }
 
 .station-label {
   position: absolute;
-  top: 75px;
+  top: 130px;
   left: 50%;
   transform: translateX(-50%);
   background: #071827e6;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--teal);
   white-space: nowrap;
@@ -418,8 +420,8 @@ h1 span { color: var(--teal); }
 
 .character {
   position: absolute;
-  width: 70px;
-  height: 100px;
+  width: 90px;
+  height: 130px;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -635,12 +637,12 @@ h1 span { color: var(--teal); }
   .hud-stats { font-size: 10px; gap: 8px; }
   .map-container { padding: 15px; }
   .map-title { font-size: 22px; }
-  .map-scene { height: 320px; }
-  .station-marker { width: 55px; height: 55px; font-size: 26px; }
-  .station[data-station="1"] .station-marker { width: 65px; height: 65px; font-size: 30px; }
-  .station-label { font-size: 9px; top: 60px; }
-  .station-badge { font-size: 8px; top: -24px; }
-  .character { width: 55px; height: 80px; }
+  .map-scene { height: 400px; }
+  .station-marker { width: 90px; height: 90px; font-size: 42px; }
+  .station[data-station="1"] .station-marker { width: 100px; height: 100px; font-size: 48px; }
+  .station-label { font-size: 10px; top: 100px; padding: 4px 8px; }
+  .station-badge { font-size: 9px; top: -28px; padding: 4px 10px; }
+  .character { width: 70px; height: 100px; }
   .mission-panel { padding: 15px; }
   .mission-panel h2 { font-size: 16px; }
   .hud-bottom { padding: 8px; gap: 5px; }
@@ -653,42 +655,4 @@ h1 span { color: var(--teal); }
   opacity: .45;
   cursor: not-allowed;
   filter: saturate(.5);
-}
-.map-lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.map-line-square {
-  stroke: #38d6c3;
-  stroke-width: 0.3;
-  stroke-opacity: 0.6;
-  stroke-dasharray: 1 0.5;
-  animation: lineFlow 3s linear infinite;
-  filter: drop-shadow(0 0 2px #38d6c3);
-}
-
-.map-line {
-  stroke: #38d6c3;
-  stroke-width: 0.3;
-  stroke-opacity: 0.6;
-  stroke-dasharray: 1 0.5;
-  animation: lineFlow 3s linear infinite;
-  filter: drop-shadow(0 0 2px #38d6c3);
-}
-
-.map-line-diagonal {
-  stroke: #38d6c3;
-  stroke-width: 0.2;
-  stroke-opacity: 0.3;
-  stroke-dasharray: 0.8 0.8;
-}
-
-@keyframes lineFlow {
-  0% { stroke-dashoffset: 0; }
-  100% { stroke-dashoffset: -3; }
 }
