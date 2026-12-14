@@ -654,3 +654,41 @@ h1 span { color: var(--teal); }
   cursor: not-allowed;
   filter: saturate(.5);
 }
+.map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.map-line-square {
+  stroke: #38d6c3;
+  stroke-width: 0.3;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 1 0.5;
+  animation: lineFlow 3s linear infinite;
+  filter: drop-shadow(0 0 2px #38d6c3);
+}
+
+.map-line {
+  stroke: #38d6c3;
+  stroke-width: 0.3;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 1 0.5;
+  animation: lineFlow 3s linear infinite;
+  filter: drop-shadow(0 0 2px #38d6c3);
+}
+
+.map-line-diagonal {
+  stroke: #38d6c3;
+  stroke-width: 0.2;
+  stroke-opacity: 0.3;
+  stroke-dasharray: 0.8 0.8;
+}
+
+@keyframes lineFlow {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -3; }
+}
