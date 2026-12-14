@@ -13,6 +13,10 @@ Videojuego educativo para navegador, preparado para GitHub Pages. El modo elegid
 
 Cada respuesta correcta suma 100 XP. Se requiere **70%** para aprobar una etapa. Cada pregunta entrega una explicación.
 
+## Personaje
+
+Controlas a un **Químico Farmacéutico** con delantal blanco, estetoscopio y cruz médica. El personaje se mueve por el mapa del laboratorio al hacer clic en cada estación, con animación de rebote mientras camina.
+
 ## Ejecutar localmente
 
 En la carpeta del proyecto ejecuta `python -m http.server 8000` y abre `http://localhost:8000`. Se requiere servidor local porque el juego utiliza módulos JavaScript.
@@ -28,7 +32,9 @@ No requiere compilación ni servidor propio. Las fuentes se cargan desde Google 
 
 ## Controles
 
-- Haz clic en cualquier estación del mapa para iniciar la evaluación.
+- Haz clic en cualquier estación del mapa para mover al químico farmacéutico.
+- El personaje caminará automáticamente hacia la estación seleccionada.
+- Al llegar, se abrirá la evaluación correspondiente.
 - Selecciona una respuesta y confirma.
 - Completa las 6 misiones para obtener el certificado.
 
@@ -39,6 +45,8 @@ El progreso y el ranking se guardan en `localStorage` del navegador. El botón *
 ## Características
 
 - **Interfaz 2D**: Funciona en cualquier navegador sin necesidad de WebGL.
+- **Personaje animado**: Químico farmacéutico con delantal, estetoscopio y animación de movimiento.
+- **Mapa interactivo**: 6 estaciones con marcadores luminosos.
 - **Guardado automático**: El progreso se guarda automáticamente en cada acción.
 - **Exportar resultados**: Descarga un TXT con tus resultados.
 - **Accesibilidad**: Narración de preguntas en voz alta (opcional).
