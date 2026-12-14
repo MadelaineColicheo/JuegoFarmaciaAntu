@@ -222,8 +222,11 @@ function init3D() {
   const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
   pharmacyGroup=new THREE.Group();scene.add(pharmacyGroup);buildPharmacy();buildCharacter();
   clock=new THREE.Clock();sceneReady=true;resize3D();window.addEventListener("resize",resize3D);
-  camera.position.set(0,4,6);
-  camera.lookAt(0,1.5,-5);
+  
+  // ← CORREGIDO: Cámara inicial más cercana al personaje
+  camera.position.set(0, 3, 8);
+  camera.lookAt(0, 1, 0);
+  
   animate();
 }
 
@@ -246,9 +249,15 @@ function animate(){
     });
     const near=getNearestStation();$("interaction-hint").textContent=near?`Presiona E para iniciar: ${missions[near.id-1].zone}`:"WASD para moverte · E para iniciar evaluación";
   }
-  const target=new THREE.Vector3(character.position.x,1.5,character.position.z);
-  const camOffset=new THREE.Vector3(0,5.5,8.5).applyAxisAngle(new THREE.Vector3(0,1,0),character.rotation.y);
-  camera.position.lerp(target.clone().add(camOffset),.09);camera.lookAt(target);
+  
+  // ← CORREGIDO: Cámara sigue al personaje de forma más natural
+  if(character){
+    const target=new THREE.Vector3(character.position.x, 1.5, character.position.z);
+    const camOffset=new THREE.Vector3(0, 4, 7).applyAxisAngle(new THREE.Vector3(0,1,0), character.rotation.y);
+    camera.position.lerp(target.clone().add(camOffset), 0.15);
+    camera.lookAt(target);
+  }
+  
   renderer.render(scene,camera);
 }
 
