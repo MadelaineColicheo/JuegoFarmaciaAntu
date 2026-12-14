@@ -1,5 +1,3 @@
-import * as THREE from "three";
-
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = "pharmaQuest3D_save_v1";
 const RANK_KEY = "pharmaQuest3D_ranking_v1";
@@ -51,16 +49,10 @@ const missions = [
 
 let player = "";
 let save = null;
-let scene, camera, renderer, clock, character, mixer;
-let pharmacyGroup, interactables = [];
-let keys = {};
 let soundEnabled = true, voiceEnabled = true, musicEnabled = true;
 let audioCtx = null, musicTimer = null;
 let activeQuestion = null, selectedAnswer = null, answered = false;
-let paused = true, sceneReady = false; // ← CAMBIO: empieza pausado (menú)
-let movement = { forward:false, back:false, left:false, right:false };
-let lastInteract = 0;
-let menuCameraAngle = 0; // ← NUEVO: ángulo para rotación en menú
+let paused = false;
 
 function defaultSave(name) {
   return { name, score:0, xp:0, completed:[], currentMission:1, bestStreak:0, streak:0, startedAt:new Date().toISOString(), updatedAt:new Date().toISOString() };
@@ -75,6 +67,7 @@ function persist() {
   save.updatedAt = new Date().toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
   updateHud();
+  updateStations();
 }
 
 function updateHud() {
@@ -86,6 +79,21 @@ function updateHud() {
   $("mission-title").textContent = next ? next.title : "¡Todas las etapas completadas!";
   $("mission-description").textContent = next ? next.description : "Has aprobado Laboratorio Antü: Misión Seguridad del Paciente.";
   $("mission-progress").style.width = `${((save?.completed?.length||0)/missions.length)*100}%`;
+}
+
+function updateStations() {
+  document.querySelectorAll('.station-card').forEach(card => {
+    const stationId = parseInt(card.dataset.station);
+    const mission = missions[stationId - 1];
+    const statusEl = card.querySelector('.station-status');
+    if (save?.completed?.includes(mission.id)) {
+      card.classList.add('completed');
+      statusEl.textContent = '✓ Completada';
+    } else {
+      card.classList.remove('completed');
+      statusEl.textContent = 'Pendiente';
+    }
+  });
 }
 
 function showModal(html) {
@@ -124,209 +132,8 @@ function startMusic() {
 
 function stopMusic(){ if(musicTimer) clearInterval(musicTimer); musicTimer=null; }
 
-function createTextTexture(text, color="#e8ffff") {
-  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;
-  const c=canvas.getContext("2d");c.fillStyle="#0b3040";c.fillRect(0,0,512,128);
-  c.strokeStyle="#55d9cb";c.lineWidth=6;c.strokeRect(4,4,504,120);
-  c.fillStyle=color;c.font="bold 32px Arial";c.textAlign="center";c.textBaseline="middle";c.fillText(text,256,64,470);
-  const tex=new THREE.CanvasTexture(canvas);return new THREE.MeshBasicMaterial({map:tex});
-}
-
-function addBox(parent,w,h,d,x,y,z,mat) {
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
-}
-
-function buildPharmacy() {
-  const floorMat=new THREE.MeshStandardMaterial({color:0xdce8e7,roughness:.8});
-  const wallMat=new THREE.MeshStandardMaterial({color:0xeaf3f3,roughness:.9});
-  const darkMat=new THREE.MeshStandardMaterial({color:0x18394b,roughness:.6});
-  const tealMat=new THREE.MeshStandardMaterial({color:0x28b9ad,roughness:.5});
-  const glassMat=new THREE.MeshStandardMaterial({color:0x8adbd4,transparent:true,opacity:.35,roughness:.15});
-  addBox(pharmacyGroup,24,.35,20,0,-.2,0,floorMat);
-  addBox(pharmacyGroup,24,7,.35,0,3.3,-10,wallMat);
-  addBox(pharmacyGroup,.35,7,20,-12,3.3,0,wallMat);
-  addBox(pharmacyGroup,.35,7,20,12,3.3,0,wallMat);
-  addBox(pharmacyGroup,24,7,.35,0,3.3,10,wallMat);
-  addBox(pharmacyGroup,24,.25,20,0,6.8,0,new THREE.MeshStandardMaterial({color:0x193b4c}));
-  for(let x=-10;x<=10;x+=2) for(let z=-8;z<=8;z+=2) {
-    const tile=addBox(pharmacyGroup,1.96,.025,1.96,x,-.015,z,new THREE.MeshStandardMaterial({color:(x+z)%4===0?0xe5efed:0xd7e4e2,roughness:1}));
-  }
-  for(let side of [-1,1]) {
-    for(let z=-6;z<=6;z+=4) {
-      addBox(pharmacyGroup,.65,3.2,2.8,side*10,1.6,z,darkMat);
-      for(let y=.55;y<3;y+=.72) {
-        addBox(pharmacyGroup,.82,.09,2.95,side*9.55,y,z,tealMat);
-        for(let n=0;n<5;n++) {
-          const colors=[0xf4b85c,0x6fb8e7,0x80c99a,0xc49adf,0xf18c91];
-          addBox(pharmacyGroup,.27,.45,.34,side*9.55-.25+(n*.13),y+.29,z-1.05+n*.48,new THREE.MeshStandardMaterial({color:colors[(n+Math.floor(z))%5+5*0]||0x7ab9c5}));
-        }
-      }
-    }
-  }
-  addBox(pharmacyGroup,7,1.1,1.3,0,.55,-7.5,darkMat);
-  addBox(pharmacyGroup,7,.12,1.35,0,1.15,-7.5,tealMat);
-  addBox(pharmacyGroup,5,1.6,.12,0,2.1,-8.12,glassMat);
-  for(let x of [-7,0,7]) addBox(pharmacyGroup,2.8,.12,.45,x,6.2,-1,new THREE.MeshBasicMaterial({color:0xc9fff8}));
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(5,1.1),createTextTexture("LABORATORIO ANTÜ · SEGURIDAD DEL PACIENTE"));
-  sign.position.set(0,5.1,-9.78);pharmacyGroup.add(sign);
-  const stationDefs=[
-    {id:1,pos:[0,0,-5],label:"RECEPCIÓN"},
-    {id:2,pos:[-5,0,1],label:"DISPENSACIÓN"},
-    {id:3,pos:[5,0,1],label:"LABORATORIO"},
-    {id:4,pos:[-5,0,6],label:"BODEGA"},
-    {id:5,pos:[5,0,6],label:"FARMACIA CHILE"},
-    {id:6,pos:[0,0,7],label:"EVALUACIÓN FINAL"}
-  ];
-  stationDefs.forEach((s,i)=>{
-    const g=new THREE.Group();g.position.set(...s.pos);pharmacyGroup.add(g);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.075,10,48),new THREE.MeshBasicMaterial({color:0x39e2ce}));
-    ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
-    const orb=new THREE.Mesh(new THREE.SphereGeometry(.22,18,18),new THREE.MeshStandardMaterial({color:0x8ffff0,emissive:0x26bcae,emissiveIntensity:1.8}));
-    orb.position.y=1.25;g.add(orb);
-    const label=new THREE.Mesh(new THREE.PlaneGeometry(2.1,.48),createTextTexture(s.label));
-    label.position.y=2.05;label.rotation.x=-.12;g.add(label);
-    interactables.push({id:s.id,group:g,baseY:1.25,orb,ring});
-  });
-}
-
-function buildCharacter() {
-  character=new THREE.Group();
-  const coat=new THREE.MeshStandardMaterial({color:0xf4fbff,roughness:.85});
-  const skin=new THREE.MeshStandardMaterial({color:0xd59b78});
-  const hair=new THREE.MeshStandardMaterial({color:0x273442});
-  const pants=new THREE.MeshStandardMaterial({color:0x28475d});
-  const body= new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,5,10),coat);body.position.y=1.15;body.castShadow=true;character.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),skin);head.position.y=1.95;head.castShadow=true;character.add(head);
-  const haircap=new THREE.Mesh(new THREE.SphereGeometry(.35,20,12,0,Math.PI*2,0,Math.PI*.55),hair);haircap.position.y=2.08;character.add(haircap);
-  const legGeo=new THREE.CapsuleGeometry(.15,.55,4,8);
-  for(let x of [-.2,.2]){const leg=new THREE.Mesh(legGeo,pants);leg.position.set(x,.45,0);leg.castShadow=true;character.add(leg);}
-  const badge=addBox(character,.24,.3,.04,.28,1.45,-.39,new THREE.MeshStandardMaterial({color:0x35cfc0,emissive:0x0d625d}));
-  character.position.set(0,0,4);pharmacyGroup.add(character);
-}
-
-// ← CAMBIO: init3D acepta parámetro menuMode
-function init3D(menuMode = false) {
-  if(sceneReady) return;
-  const container = $("scene-container");
-  try {
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9bc8cf);
-    scene.fog = new THREE.Fog(0x9bc8cf, 18, 38);
-    camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 100);
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xe4ffff, 0x4a6570, 2));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.1);
-    sun.position.set(-5, 12, 8);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    scene.add(sun);
-
-    pharmacyGroup = new THREE.Group();
-    scene.add(pharmacyGroup);
-    buildPharmacy();
-    buildCharacter();
-    clock = new THREE.Clock();
-    sceneReady = true;
-    resize3D();
-    window.addEventListener("resize", resize3D);
-
-    // ← NUEVO: si estamos en modo menú, cámara panorámica inicial
-    if (menuMode) {
-      camera.position.set(0, 8, 16);
-      camera.lookAt(0, 1, 0);
-    }
-
-    animate();
-  } catch (err) {
-    console.error("Error iniciando 3D:", err);
-    showModal(`
-      <h2>No se pudo iniciar el escenario 3D</h2>
-      <p><strong>${err.message}</strong></p>
-      <p>Posibles causas:</p>
-      <ul>
-        <li>WebGL deshabilitado o no soportado en este navegador.</li>
-        <li>Aceleración de hardware desactivada.</li>
-        <li>El archivo three.module.js no se cargó (revisa la red).</li>
-      </ul>
-      <p>Prueba en Chrome/Edge actualizado con aceleración de hardware activada.</p>
-    `);
-  }
-}
-
-function resize3D() {
-  if(!renderer || !camera) return;
-  const c = $("scene-container");
-  camera.aspect = c.clientWidth / c.clientHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(c.clientWidth, c.clientHeight);
-}
-
-// ← CAMBIO: animate maneja modo menú (cámara rotando) y modo juego
-function animate() {
-  requestAnimationFrame(animate);
-  if(!sceneReady) return;
-  const dt = Math.min(clock.getDelta(), 0.04);
-
-  if (paused && !save) {
-    // ← MODO MENÚ: cámara rotando lentamente alrededor del laboratorio
-    menuCameraAngle += dt * 0.15;
-    const radius = 16;
-    camera.position.x = Math.sin(menuCameraAngle) * radius;
-    camera.position.z = Math.cos(menuCameraAngle) * radius;
-    camera.position.y = 8;
-    camera.lookAt(0, 1, 0);
-  } else if (!paused && character) {
-    const dir = new THREE.Vector3(
-      (keys.KeyD || movement.right ? 1 : 0) - (keys.KeyA || movement.left ? 1 : 0),
-      0,
-      (keys.KeyS || movement.back ? 1 : 0) - (keys.KeyW || movement.forward ? 1 : 0)
-    );
-    if (dir.lengthSq() > 0) {
-      dir.normalize();
-      character.position.addScaledVector(dir, dt * 4.0);
-      character.position.x = THREE.MathUtils.clamp(character.position.x, -8.5, 8.5);
-      character.position.z = THREE.MathUtils.clamp(character.position.z, -7.5, 8);
-      character.rotation.y = Math.atan2(dir.x, dir.z);
-    }
-    interactables.forEach((it, i) => {
-      it.orb.position.y = it.baseY + Math.sin(performance.now() * 0.002 + i) * 0.13;
-      it.ring.material.opacity = 0.7 + Math.sin(performance.now() * 0.003 + i) * 0.2;
-    });
-    const near = getNearestStation();
-    $("interaction-hint").textContent = near
-      ? `Presiona E para iniciar: ${missions[near.id-1].zone}`
-      : "WASD para moverte · E para iniciar evaluación";
-
-    const target = new THREE.Vector3(character.position.x, 1.5, character.position.z);
-    const camOffset = new THREE.Vector3(0, 5.5, 8.5).applyAxisAngle(new THREE.Vector3(0,1,0), character.rotation.y);
-    camera.position.lerp(target.clone().add(camOffset), 0.09);
-    camera.lookAt(target);
-  }
-
-  renderer.render(scene, camera);
-}
-
-function getNearestStation() {
-  if(!character) return null;
-  let best = null, dist = 2.5;
-  interactables.forEach(it => {
-    const d = character.position.distanceTo(it.group.position);
-    if (d < dist) { dist = d; best = it; }
-  });
-  return best;
-}
-
-function interact() {
-  if (paused || !$("modal-layer").classList.contains("hidden")) return;
-  const station = getNearestStation();
-  if (!station) { beep(180, .08, "triangle"); return; }
-  const mission = missions[station.id - 1];
+function startStation(stationId) {
+  const mission = missions[stationId - 1];
   if (save.completed.includes(mission.id)) {
     showModal(`<p class="eyebrow">MISIÓN COMPLETADA</p><h2>${mission.title}</h2><p>Ya completaste esta misión. Puedes revisar las demás estaciones.</p><div class="feedback">Puntaje acumulado: ${save.score} XP</div>`);
     return;
@@ -406,11 +213,6 @@ function submitAnswer() {
   persist();
 }
 
-function showToast(message) {
-  $("interaction-hint").textContent = message;
-  setTimeout(() => { $("interaction-hint").textContent = "WASD para moverte · E para iniciar evaluación"; }, 2400);
-}
-
 function recordRanking() {
   let list = [];
   try { list = JSON.parse(localStorage.getItem(RANK_KEY) || "[]"); } catch {}
@@ -444,11 +246,11 @@ function exportTxt() {
 }
 
 function showMissions() {
-  showModal(`<p class="eyebrow">TU RECORRIDO</p><h2>Panel de misiones</h2><p>Acércate a los marcadores luminosos del escenario para iniciar cada desafío. Puedes completarlos en cualquier orden.</p><div class="mission-list">${missions.map(m => `<div class="mission-row"><div class="number">${m.id}</div><div><b>${m.title}</b><small>${m.topic} · ${m.questions.length} preguntas · aprobación 70%</small></div><span class="status">${save.completed.includes(m.id) ? "✓ APROBADA" : "PENDIENTE"}</span></div>`).join("")}</div>`);
+  showModal(`<p class="eyebrow">TU RECORRIDO</p><h2>Panel de misiones</h2><p>Selecciona una estación del mapa para iniciar cada desafío. Puedes completarlos en cualquier orden.</p><div class="mission-list">${missions.map(m => `<div class="mission-row"><div class="number">${m.id}</div><div><b>${m.title}</b><small>${m.topic} · ${m.questions.length} preguntas · aprobación 70%</small></div><span class="status">${save.completed.includes(m.id) ? "✓ APROBADA" : "PENDIENTE"}</span></div>`).join("")}</div>`);
 }
 
 function showSettings() {
-  showModal(`<p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2><div class="setting-row"><span>Leer preguntas en voz alta</span><input id="voice-toggle" type="checkbox" ${voiceEnabled ? "checked" : ""}></div><div class="setting-row"><span>Música de fondo</span><input id="music-toggle" type="checkbox" ${musicEnabled ? "checked" : ""}></div><div class="setting-row"><span>Efectos de sonido</span><input id="sound-toggle" type="checkbox" ${soundEnabled ? "checked" : ""}></div><p>La narración utiliza las voces disponibles en tu navegador. La disponibilidad y pronunciación pueden variar según el dispositivo.</p><button id="settings-save" class="primary modal-action">Guardar preferencias</button>`);
+  showModal(`<p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2> <div class="setting-row"><span>Leer preguntas en voz alta</span><input id="voice-toggle" type="checkbox" ${voiceEnabled?"checked":""}></div> <div class="setting-row"><span>Música de fondo</span><input id="music-toggle" type="checkbox" ${musicEnabled?"checked":""}></div> <div class="setting-row"><span>Efectos de sonido</span><input id="sound-toggle" type="checkbox" ${soundEnabled?"checked":""}></div> <p>La narración utiliza las voces disponibles en tu navegador. La disponibilidad y pronunciación pueden variar según el dispositivo.</p> <button id="settings-save" class="primary modal-action">Guardar preferencias</button>`);
   $("settings-save").addEventListener("click", () => {
     voiceEnabled = $("voice-toggle").checked;
     musicEnabled = $("music-toggle").checked;
@@ -482,7 +284,6 @@ function pauseGame() {
   }
 }
 
-// ← CAMBIO: startGame ya no llama a init3D, solo reposiciona cámara
 function startGame(name, continueExisting = false) {
   player = name.trim().slice(0, 24) || "Jugador";
   if (continueExisting) { save = loadSave() || defaultSave(player); save.name = player; }
@@ -490,18 +291,10 @@ function startGame(name, continueExisting = false) {
   persist();
   $("start-screen").classList.add("hidden");
   $("game-screen").classList.remove("hidden");
-
-  // ← NUEVO: reposicionar cámara detrás del personaje al iniciar
-  if (sceneReady && character) {
-    const target = new THREE.Vector3(character.position.x, 1.5, character.position.z);
-    const camOffset = new THREE.Vector3(0, 5.5, 8.5).applyAxisAngle(new THREE.Vector3(0,1,0), character.rotation.y);
-    camera.position.copy(target.clone().add(camOffset));
-    camera.lookAt(target);
-  }
-
   paused = false;
   startMusic();
   updateHud();
+  updateStations();
 
   if (!localStorage.getItem("pharmaQuest3D_voice_asked")) {
     showModal(`<p class="eyebrow">BIENVENIDA</p><h2>¡Bienvenido a Laboratorio Antü, ${escapeHtml(player)}!</h2><p>¿Quieres que te lea las preguntas durante las misiones?</p><div class="start-actions"><button id="voice-yes" class="primary">Sí, leer preguntas</button><button id="voice-no" class="secondary">No, gracias</button></div>`);
@@ -511,23 +304,17 @@ function startGame(name, continueExisting = false) {
 }
 
 function bindControls() {
-  window.addEventListener("keydown", e => {
-    keys[e.code] = true;
-    if (e.code === "KeyE" || e.code === "Enter") interact();
-    if (e.code === "Escape" && !$("game-screen").classList.contains("hidden")) pauseGame();
+  document.querySelectorAll('.station-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const stationId = parseInt(card.dataset.station);
+      startStation(stationId);
+    });
   });
-  window.addEventListener("keyup", e => keys[e.code] = false);
-  document.querySelectorAll("[data-move]").forEach(btn => {
-    const key = btn.dataset.move;
-    const set = v => { movement[key] = v; };
-    btn.addEventListener("pointerdown", e => { e.preventDefault(); set(true); });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => btn.addEventListener(ev, () => set(false)));
-  });
-  $("mobile-interact").addEventListener("click", interact);
+
   $("pause-button").addEventListener("click", pauseGame);
   $("missions-button").addEventListener("click", showMissions);
   $("sound-button").addEventListener("click", () => { soundEnabled = !soundEnabled; $("sound-button").textContent = `♫ Sonido: ${soundEnabled ? "Sí" : "No"}`; if (soundEnabled) beep(); });
-  $("save-button").addEventListener("click", () => { persist(); exportTxt(); showToast("Progreso guardado y TXT descargado"); });
+  $("save-button").addEventListener("click", () => { persist(); exportTxt(); alert("Progreso guardado y TXT descargado"); });
   $("modal-close").addEventListener("click", () => { closeModal(); if (paused) { paused = false; startMusic(); } });
   $("modal-layer").addEventListener("click", e => { if (e.target === $("modal-layer")) closeModal(); });
   $("new-game").addEventListener("click", () => {
@@ -546,9 +333,6 @@ function bindControls() {
 }
 
 bindControls();
-
-// ← CAMBIO CLAVE: inicializar el 3D en modo menú al cargar la página
-init3D(true); // true = modo menú (cámara rotando)
 
 const oldSave = loadSave();
 if (oldSave) $("player-name").value = oldSave.name || "";
