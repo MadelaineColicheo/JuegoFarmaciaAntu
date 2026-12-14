@@ -331,13 +331,8 @@ function startGame(name, continueExisting = false) {
   updateHud();
   updateStations();
   
-  // Posicionar personaje en el centro al iniciar
-  setTimeout(() => {
-    const character = $("character");
-    const scene = document.querySelector('.map-scene');
-    character.style.left = `${scene.offsetWidth / 2}px`;
-    character.style.top = `${scene.offsetHeight / 2}px`;
-  }, 100);
+  // Posicionar personaje en el centro (ya está por CSS)
+  // No necesitamos setTimeout
 
   if (!localStorage.getItem("pharmaQuest3D_voice_asked")) {
     showModal(`<p class="eyebrow">BIENVENIDA</p><h2>¡Bienvenido a Laboratorio Antü, ${escapeHtml(player)}!</h2><p>¿Quieres que te lea las preguntas durante las misiones?</p><div class="start-actions"><button id="voice-yes" class="primary">Sí, leer preguntas</button><button id="voice-no" class="secondary">No, gracias</button></div>`);
