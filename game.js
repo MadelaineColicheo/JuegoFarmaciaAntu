@@ -116,45 +116,6 @@ function moveCharacterTo(stationId) {
   }, 1200);
 }
 
-function renderCharacterSVG(target) {
-  const svg = `
-    <svg viewBox="0 0 100 140" width="100%" height="100%">
-      <ellipse cx="50" cy="135" rx="22" ry="4" fill="#00000044"/>
-      <rect x="32" y="95" width="12" height="32" rx="4" fill="#1a3a52"/>
-      <rect x="56" y="95" width="12" height="32" rx="4" fill="#1a3a52"/>
-      <rect x="28" y="122" width="18" height="8" rx="3" fill="#0a1a28"/>
-      <rect x="54" y="122" width="18" height="8" rx="3" fill="#0a1a28"/>
-      <path d="M 25 55 L 75 55 L 78 100 L 22 100 Z" fill="#ffffff" stroke="#c0c0c0" stroke-width="1"/>
-      <path d="M 25 55 L 75 55 L 75 68 L 25 68 Z" fill="#38d6c3"/>
-      <rect x="35" y="75" width="30" height="14" rx="2" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-      <line x1="42" y1="75" x2="42" y2="68" stroke="#1a1a1a" stroke-width="1.5"/>
-      <circle cx="42" cy="66" r="1.5" fill="#1a1a1a"/>
-      <rect x="20" y="58" width="10" height="28" rx="5" fill="#ffffff" stroke="#c0c0c0" stroke-width="1"/>
-      <rect x="70" y="58" width="10" height="28" rx="5" fill="#ffffff" stroke="#c0c0c0" stroke-width="1"/>
-      <circle cx="25" cy="90" r="6" fill="#f4c9a8"/>
-      <circle cx="75" cy="90" r="6" fill="#f4c9a8"/>
-      <rect x="44" y="48" width="12" height="10" fill="#f4c9a8"/>
-      <circle cx="50" cy="35" r="18" fill="#f4c9a8"/>
-      <path d="M 32 30 Q 32 15 50 15 Q 68 15 68 30 Q 68 22 50 22 Q 32 22 32 30 Z" fill="#3a2418"/>
-      <ellipse cx="43" cy="35" rx="3" ry="4" fill="#ffffff"/>
-      <ellipse cx="57" cy="35" rx="3" ry="4" fill="#ffffff"/>
-      <circle cx="43" cy="36" r="2" fill="#1a1a1a"/>
-      <circle cx="57" cy="36" r="2" fill="#1a1a1a"/>
-      <circle cx="44" cy="34" r="0.8" fill="#ffffff"/>
-      <circle cx="58" cy="34" r="0.8" fill="#ffffff"/>
-      <path d="M 44 44 Q 50 48 56 44" stroke="#1a1a1a" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <ellipse cx="38" cy="42" rx="3" ry="2" fill="#ff9999" opacity="0.6"/>
-      <ellipse cx="62" cy="42" rx="3" ry="2" fill="#ff9999" opacity="0.6"/>
-      <path d="M 40 50 Q 40 60 50 60 Q 60 60 60 50" stroke="#2c3e50" stroke-width="2" fill="none"/>
-      <circle cx="50" cy="62" r="3" fill="#2c3e50"/>
-      <rect x="46" y="82" width="8" height="14" fill="#38d6c3"/>
-      <rect x="42" y="86" width="16" height="6" fill="#38d6c3"/>
-      <path d="M 35 18 Q 35 8 50 8 Q 65 8 65 18 L 65 22 L 35 22 Z" fill="#ffffff"/>
-      <rect x="46" y="10" width="8" height="6" fill="#38d6c3"/>
-    </svg>`;
-  target.innerHTML = svg;
-}
-
 function showModal(html) {
   $("modal-content").innerHTML = html;
   $("modal-layer").classList.remove("hidden");
@@ -365,7 +326,7 @@ function startGame(name, continueExisting = false) {
   }
 
   setTimeout(() => {
-    const bienvenida = `¡Bienvenido al Laboratorio Antü, ${player}! Soy tu técnico farmacéutico guía. Tu primera misión es la estación de Recepción, marcada en color dorado con la etiqueta "Empieza aquí". Haz clic en ella para comenzar la evaluación de unidades y conversiones. ¡Mucho éxito!`;
+    const bienvenida = `¡Bienvenido al Laboratorio Antü, ${player}! Soy tu técnico farmacéutico guía. Tu primera misión es la estación de Recepción, marcada en color dorado con la etiqueta Empieza aquí. Haz clic en ella para comenzar la evaluación de unidades y conversiones. ¡Mucho éxito!`;
     speak(bienvenida);
   }, 800);
 }
@@ -403,6 +364,3 @@ bindControls();
 
 const oldSave = loadSave();
 if (oldSave) $("player-name").value = oldSave.name || "";
-
-const hudAvatar = $("hud-avatar");
-if (hudAvatar) renderCharacterSVG(hudAvatar);
