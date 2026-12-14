@@ -147,11 +147,9 @@ function buildPharmacy() {
   addBox(pharmacyGroup,.35,7,20,12,3.3,0,wallMat);
   addBox(pharmacyGroup,24,7,.35,0,3.3,10,wallMat);
   addBox(pharmacyGroup,24,.25,20,0,6.8,0,new THREE.MeshStandardMaterial({color:0x193b4c}));
-  
   for(let x=-10;x<=10;x+=2) for(let z=-8;z<=8;z+=2) {
     const tile=addBox(pharmacyGroup,1.96,.025,1.96,x,-.015,z,new THREE.MeshStandardMaterial({color:(x+z)%4===0?0xe5efed:0xd7e4e2,roughness:1}));
   }
-  
   for(let side of [-1,1]) {
     for(let z=-6;z<=6;z+=4) {
       addBox(pharmacyGroup,.65,3.2,2.8,side*10,1.6,z,darkMat);
@@ -164,16 +162,12 @@ function buildPharmacy() {
       }
     }
   }
-  
   addBox(pharmacyGroup,7,1.1,1.3,0,.55,-7.5,darkMat);
   addBox(pharmacyGroup,7,.12,1.35,0,1.15,-7.5,tealMat);
   addBox(pharmacyGroup,5,1.6,.12,0,2.1,-8.12,glassMat);
-  
   for(let x of [-7,0,7]) addBox(pharmacyGroup,2.8,.12,.45,x,6.2,-1,new THREE.MeshBasicMaterial({color:0xc9fff8}));
-  
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(5,1.1),createTextTexture("LABORATORIO ANTÜ · SEGURIDAD DEL PACIENTE"));
   sign.position.set(0,5.1,-9.78);pharmacyGroup.add(sign);
-  
   const stationDefs=[
     {id:1,pos:[0,0,-5],label:"RECEPCIÓN"},
     {id:2,pos:[-5,0,1],label:"DISPENSACIÓN"},
@@ -182,39 +176,22 @@ function buildPharmacy() {
     {id:5,pos:[5,0,6],label:"FARMACIA CHILE"},
     {id:6,pos:[0,0,7],label:"EVALUACIÓN FINAL"}
   ];
-  
-  // ← CAMBIO: Estaciones con Misión 1 destacada en dorado
   stationDefs.forEach((s,i)=>{
     const g=new THREE.Group();g.position.set(...s.pos);pharmacyGroup.add(g);
-    
     const isFirst = s.id === 1;
     const ringColor = isFirst ? 0xffc86b : 0x39e2ce;
     const ringSize = isFirst ? 1.1 : 0.85;
     const ringTube = isFirst ? 0.1 : 0.075;
-    
-    const ring=new THREE.Mesh(
-      new THREE.TorusGeometry(ringSize, ringTube, 10, 48),
-      new THREE.MeshBasicMaterial({color: ringColor})
-    );
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(ringSize,ringTube,10,48),new THREE.MeshBasicMaterial({color:ringColor}));
     ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
-    
     const orbColor = isFirst ? 0xffd966 : 0x8ffff0;
     const orbEmissive = isFirst ? 0xffa500 : 0x26bcae;
     const orbSize = isFirst ? 0.3 : 0.22;
-    
-    const orb=new THREE.Mesh(
-      new THREE.SphereGeometry(orbSize, 18, 18),
-      new THREE.MeshStandardMaterial({color: orbColor, emissive: orbEmissive, emissiveIntensity: isFirst ? 2.5 : 1.8})
-    );
+    const orb=new THREE.Mesh(new THREE.SphereGeometry(orbSize,18,18),new THREE.MeshStandardMaterial({color:orbColor,emissive:orbEmissive,emissiveIntensity:isFirst?2.5:1.8}));
     orb.position.y=1.25;g.add(orb);
-    
     const labelText = isFirst ? "MISIÓN 1 · INICIO" : s.label;
-    const label=new THREE.Mesh(
-      new THREE.PlaneGeometry(isFirst ? 2.6 : 2.1, 0.48),
-      createTextTexture(labelText, isFirst ? "#ffc86b" : "#e8ffff")
-    );
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(isFirst?2.6:2.1,.48),createTextTexture(labelText,isFirst?"#ffc86b":"#e8ffff"));
     label.position.y=2.05;label.rotation.x=-.12;g.add(label);
-    
     interactables.push({id:s.id,group:g,baseY:1.25,orb,ring});
   });
 }
@@ -225,7 +202,7 @@ function buildCharacter() {
   const skin=new THREE.MeshStandardMaterial({color:0xd59b78});
   const hair=new THREE.MeshStandardMaterial({color:0x273442});
   const pants=new THREE.MeshStandardMaterial({color:0x28475d});
-  const body= new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,5,10),coat);body.position.y=1.15;body.castShadow=true;character.add(body);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,5,10),coat);body.position.y=1.15;body.castShadow=true;character.add(body);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),skin);head.position.y=1.95;head.castShadow=true;character.add(head);
   const haircap=new THREE.Mesh(new THREE.SphereGeometry(.35,20,12,0,Math.PI*2,0,Math.PI*.55),hair);haircap.position.y=2.08;character.add(haircap);
   const legGeo=new THREE.CapsuleGeometry(.15,.55,4,8);
@@ -245,11 +222,8 @@ function init3D() {
   const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
   pharmacyGroup=new THREE.Group();scene.add(pharmacyGroup);buildPharmacy();buildCharacter();
   clock=new THREE.Clock();sceneReady=true;resize3D();window.addEventListener("resize",resize3D);
-  
-  // ← NUEVO: Cámara inicial apuntando hacia la Misión 1 (Recepción, en pos [0,0,-5])
-  camera.position.set(0, 4, 6);
-  camera.lookAt(0, 1.5, -5);
-  
+  camera.position.set(0,4,6);
+  camera.lookAt(0,1.5,-5);
   animate();
 }
 
@@ -258,26 +232,20 @@ function resize3D(){if(!renderer||!camera)return;const c=$("scene-container");ca
 function animate(){
   requestAnimationFrame(animate);if(!sceneReady)return;
   const dt=Math.min(clock.getDelta(),.04);
-  
   if(!paused && character){
     const dir=new THREE.Vector3((keys.KeyD||movement.right?1:0)-(keys.KeyA||movement.left?1:0),0,(keys.KeyS||movement.back?1:0)-(keys.KeyW||movement.forward?1:0));
     if(dir.lengthSq()>0){dir.normalize();character.position.addScaledVector(dir,dt*4.0);character.position.x=THREE.MathUtils.clamp(character.position.x,-8.5,8.5);character.position.z=THREE.MathUtils.clamp(character.position.z,-7.5,8);character.rotation.y=Math.atan2(dir.x,dir.z);}
-    
-    // ← CAMBIO: La Misión 1 (id=1) pulsa más rápido y más alto
     interactables.forEach((it,i)=>{
       const isFirst = it.id === 1;
       const speed = isFirst ? 0.004 : 0.002;
       const amplitude = isFirst ? 0.2 : 0.13;
       const opacitySpeed = isFirst ? 0.005 : 0.003;
       const opacityAmp = isFirst ? 0.3 : 0.2;
-      
-      it.orb.position.y = it.baseY + Math.sin(performance.now() * speed + i) * amplitude;
-      it.ring.material.opacity = 0.7 + Math.sin(performance.now() * opacitySpeed + i) * opacityAmp;
+      it.orb.position.y = it.baseY + Math.sin(performance.now()*speed+i)*amplitude;
+      it.ring.material.opacity = 0.7 + Math.sin(performance.now()*opacitySpeed+i)*opacityAmp;
     });
-    
     const near=getNearestStation();$("interaction-hint").textContent=near?`Presiona E para iniciar: ${missions[near.id-1].zone}`:"WASD para moverte · E para iniciar evaluación";
   }
-  
   const target=new THREE.Vector3(character.position.x,1.5,character.position.z);
   const camOffset=new THREE.Vector3(0,5.5,8.5).applyAxisAngle(new THREE.Vector3(0,1,0),character.rotation.y);
   camera.position.lerp(target.clone().add(camOffset),.09);camera.lookAt(target);
@@ -383,14 +351,10 @@ function startGame(name,continueExisting=false){
   persist();
   $("start-screen").classList.add("hidden");$("game-screen").classList.remove("hidden");
   init3D();paused=false;startMusic();updateHud();
-  
-  // ← NUEVO: Mensaje de bienvenida hablado automáticamente
   setTimeout(() => {
     const bienvenida = `Bienvenido al Laboratorio Antü, ${player}. Tu primera misión es la estación de Recepción, marcada en color dorado. Acércate y presiona la letra E para comenzar la evaluación.`;
     speak(bienvenida);
   }, 1500);
-  
-  // ← MODIFICADO: Ya no pregunta si quiere narración, la activa por defecto al inicio
   if(!localStorage.getItem("pharmaQuest3D_voice_asked")){
     localStorage.setItem("pharmaQuest3D_voice_asked", "1");
     voiceEnabled = true;
