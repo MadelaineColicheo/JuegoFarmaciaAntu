@@ -54,34 +54,56 @@
         <h2 class="map-title">MAPA DEL LABORATORIO</h2>
         <p class="map-subtitle">Haz clic en una estación para mover al técnico farmacéutico</p>
 
-        <div class="map-scene">
-          <div class="map-floor"></div>
+<div class="map-scene">
+  <div class="map-floor"></div>
 
-          
-          <div class="station" data-station="1" style="left:12%;top:25%">
-  <div class="station-marker">🔬</div>
-  <div class="station-label">Recepción</div>
-  <div class="station-badge">EMPIEZA AQUÍ</div>
-</div>
-<div class="station" data-station="2" style="left:42%;top:25%">
-  <div class="station-marker">⚗️</div>
-  <div class="station-label">Dispensación</div>
-</div>
-<div class="station" data-station="3" style="left:72%;top:25%">
-  <div class="station-marker">🧮</div>
-  <div class="station-label">Laboratorio</div>
-</div>
-<div class="station" data-station="4" style="left:12%;top:70%">
-  <div class="station-marker">💊</div>
-  <div class="station-label">Bodega</div>
-</div>
-<div class="station" data-station="5" style="left:42%;top:70%">
-  <div class="station-marker">🏥</div>
-  <div class="station-label">Farmacia Chile</div>
-</div>
-<div class="station" data-station="6" style="left:72%;top:70%">
-  <div class="station-marker">📋</div>
-  <div class="station-label">Evaluación Final</div>
+  <!-- Líneas conectoras entre estaciones -->
+  <svg class="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <!-- Líneas horizontales fila superior -->
+    <line x1="12" y1="25" x2="42" y2="25" class="map-line"/>
+    <line x1="42" y1="25" x2="72" y2="25" class="map-line"/>
+    <!-- Líneas horizontales fila inferior -->
+    <line x1="12" y1="70" x2="42" y2="70" class="map-line"/>
+    <line x1="42" y1="70" x2="72" y2="70" class="map-line"/>
+    <!-- Líneas verticales -->
+    <line x1="12" y1="25" x2="12" y2="70" class="map-line"/>
+    <line x1="42" y1="25" x2="42" y2="70" class="map-line"/>
+    <line x1="72" y1="25" x2="72" y2="70" class="map-line"/>
+    <!-- Línea diagonal decorativa (opcional, da efecto de red) -->
+    <line x1="12" y1="25" x2="42" y2="70" class="map-line-diagonal"/>
+    <line x1="42" y1="25" x2="72" y2="70" class="map-line-diagonal"/>
+  </svg>
+
+  <!-- Estaciones -->
+  <div class="station" data-station="1" style="left:12%;top:25%">
+    <div class="station-marker">🔬</div>
+    <div class="station-label">Recepción</div>
+    <div class="station-badge">EMPIEZA AQUÍ</div>
+  </div>
+  <div class="station" data-station="2" style="left:42%;top:25%">
+    <div class="station-marker">⚗️</div>
+    <div class="station-label">Dispensación</div>
+  </div>
+  <div class="station" data-station="3" style="left:72%;top:25%">
+    <div class="station-marker">🧮</div>
+    <div class="station-label">Laboratorio</div>
+  </div>
+  <div class="station" data-station="4" style="left:12%;top:70%">
+    <div class="station-marker">💊</div>
+    <div class="station-label">Bodega</div>
+  </div>
+  <div class="station" data-station="5" style="left:42%;top:70%">
+    <div class="station-marker">🏥</div>
+    <div class="station-label">Farmacia Chile</div>
+  </div>
+  <div class="station" data-station="6" style="left:72%;top:70%">
+    <div class="station-marker">📋</div>
+    <div class="station-label">Evaluación Final</div>
+  </div>
+
+  <div id="character" class="character">
+    <!-- (mantén tu SVG del personaje aquí) -->
+  </div>
 </div>
 
           <div id="character" class="character">
