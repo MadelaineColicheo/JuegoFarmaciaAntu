@@ -1,6 +1,6 @@
 # Laboratorio Antü: Misión Seguridad del Paciente
 
-Videojuego educativo para navegador, preparado para GitHub Pages. El modo elegido es **evaluación**: cada etapa presenta cinco preguntas, retroalimentación explicativa y una calificación.
+Videojuego educativo 2D para navegador, preparado para GitHub Pages. El modo elegido es **evaluación**: cada etapa presenta cinco preguntas, retroalimentación explicativa y una calificación.
 
 ## Seis etapas
 
@@ -15,24 +15,28 @@ Cada respuesta correcta suma 100 XP. Se requiere **70%** para aprobar una etapa.
 
 ## Personaje
 
-Controlas a un **Químico Farmacéutico** con delantal blanco, estetoscopio y cruz médica. El personaje se mueve por el mapa del laboratorio al hacer clic en cada estación, con animación de rebote mientras camina.
+Controlas a un **Técnico Farmacéutico** estilo dibujo animado con delantal blanco, estetoscopio, gorro médico y cruz turquesa. El personaje se mueve por el mapa al hacer clic en cada estación, con animación de rebote mientras camina.
+
+## Bienvenida
+
+Al iniciar una nueva partida, el técnico farmacéutico te da la bienvenida en voz alta y te indica que la **Misión 1 (Recepción)** está destacada en color dorado con la etiqueta "EMPIEZA AQUÍ".
 
 ## Ejecutar localmente
 
-En la carpeta del proyecto ejecuta `python -m http.server 8000` y abre `http://localhost:8000`. Se requiere servidor local porque el juego utiliza módulos JavaScript.
+En la carpeta del proyecto ejecuta `python -m http.server 8000` y abre `http://localhost:8000`.
 
 ## Publicar en GitHub Pages
 
-1. Crea un repositorio, por ejemplo `laboratorio-antu`.
+1. Crea un repositorio.
 2. Sube `index.html`, `styles.css`, `game.js` y `README.md` a la raíz.
 3. En **Settings → Pages**, selecciona **Deploy from a branch**, rama `main`, carpeta `/ (root)`.
 4. Guarda y espera la URL pública de GitHub Pages.
 
-No requiere compilación ni servidor propio. Las fuentes se cargan desde Google Fonts, por lo que la primera carga requiere Internet.
+No requiere compilación ni Three.js. Las fuentes se cargan desde Google Fonts.
 
 ## Controles
 
-- Haz clic en cualquier estación del mapa para mover al químico farmacéutico.
+- Haz clic en cualquier estación del mapa para mover al técnico farmacéutico.
 - El personaje caminará automáticamente hacia la estación seleccionada.
 - Al llegar, se abrirá la evaluación correspondiente.
 - Selecciona una respuesta y confirma.
@@ -40,16 +44,17 @@ No requiere compilación ni servidor propio. Las fuentes se cargan desde Google 
 
 ## Guardado
 
-El progreso y el ranking se guardan en `localStorage` del navegador. El botón **Guardar** descarga un TXT. GitHub Pages no permite escribir un TXT compartido en el servidor; el ranking de esta versión es local y no sincroniza dispositivos.
+El progreso y el ranking se guardan en `localStorage` del navegador. El botón **Guardar** descarga un TXT.
 
 ## Características
 
-- **Interfaz 2D**: Funciona en cualquier navegador sin necesidad de WebGL.
-- **Personaje animado**: Químico farmacéutico con delantal, estetoscopio y animación de movimiento.
-- **Mapa interactivo**: 6 estaciones con marcadores luminosos.
-- **Guardado automático**: El progreso se guarda automáticamente en cada acción.
+- **Interfaz 2D**: Funciona en cualquier navegador sin WebGL.
+- **Personaje cartoon**: Técnico farmacéutico animado con delantal, estetoscopio y gorro.
+- **Misión 1 destacada**: Etiqueta dorada "EMPIEZA AQUÍ" con animación de pulso.
+- **Bienvenida hablada**: Narración automática al iniciar partida.
+- **Guardado automático**: Progreso guardado en cada acción.
 - **Exportar resultados**: Descarga un TXT con tus resultados.
-- **Accesibilidad**: Narración de preguntas en voz alta (opcional).
+- **Accesibilidad**: Narración de preguntas en voz alta.
 - **Responsive**: Funciona en desktop y móvil.
 
 ## Alcance y seguridad
