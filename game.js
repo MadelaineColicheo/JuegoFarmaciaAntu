@@ -334,3 +334,8 @@ function bindControls(){
 }
 bindControls();
 const oldSave=loadSave();if(oldSave)$("player-name").value=oldSave.name||"";
+
+// Inicializa el 3D en el menú como fondo
+init3D();
+paused = true; // el personaje no se mueve hasta iniciar partida
+
