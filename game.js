@@ -1,3 +1,5 @@
+import * as THREE from "three";
+
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = "pharmaQuest3D_save_v1";
 const RANK_KEY = "pharmaQuest3D_ranking_v1";
@@ -49,11 +51,15 @@ const missions = [
 
 let player = "";
 let save = null;
+let scene, camera, renderer, clock, character, mixer;
+let pharmacyGroup, interactables = [];
+let keys = {};
 let soundEnabled = true, voiceEnabled = true, musicEnabled = true;
 let audioCtx = null, musicTimer = null;
 let activeQuestion = null, selectedAnswer = null, answered = false;
-let paused = false;
-let characterMoving = false;
+let paused = false, sceneReady = false;
+let movement = { forward:false, back:false, left:false, right:false };
+let lastInteract = 0;
 
 function defaultSave(name) {
   return { name, score:0, xp:0, completed:[], currentMission:1, bestStreak:0, streak:0, startedAt:new Date().toISOString(), updatedAt:new Date().toISOString() };
@@ -68,7 +74,6 @@ function persist() {
   save.updatedAt = new Date().toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
   updateHud();
-  updateStations();
 }
 
 function updateHud() {
@@ -80,46 +85,6 @@ function updateHud() {
   $("mission-title").textContent = next ? next.title : "¡Todas las etapas completadas!";
   $("mission-description").textContent = next ? next.description : "Has aprobado Laboratorio Antü: Misión Seguridad del Paciente.";
   $("mission-progress").style.width = `${((save?.completed?.length||0)/missions.length)*100}%`;
-}
-
-function updateStations() {
-  document.querySelectorAll('.station').forEach(station => {
-    const stationId = parseInt(station.dataset.station);
-    const mission = missions[stationId - 1];
-    if (save?.completed?.includes(mission.id)) {
-      station.classList.add('completed');
-    } else {
-      station.classList.remove('completed');
-    }
-  });
-}
-
-// Mover el personaje a una estación
-function moveCharacterTo(stationId) {
-  const station = document.querySelector(`.station[data-station="${stationId}"]`);
-  if (!station) return;
-  
-  const character = $("character");
-  
-  // Obtener posición de la estación como porcentaje del contenedor
-  const scene = document.querySelector('.map-scene');
-  const sceneRect = scene.getBoundingClientRect();
-  const stationRect = station.getBoundingClientRect();
-  
-  // Calcular posición centrada en la estación
-  const leftPercent = ((stationRect.left - sceneRect.left + stationRect.width / 2) / sceneRect.width) * 100;
-  const topPercent = ((stationRect.top - sceneRect.top + stationRect.height / 2) / sceneRect.height) * 100;
-  
-  character.style.left = `${leftPercent}%`;
-  character.style.top = `${topPercent}%`;
-  character.style.transform = 'translate(-50%, -50%)';
-  character.classList.add('moving');
-  characterMoving = true;
-  
-  setTimeout(() => {
-    character.classList.remove('moving');
-    characterMoving = false;
-  }, 1200);
 }
 
 function showModal(html) {
@@ -158,219 +123,299 @@ function startMusic() {
 
 function stopMusic(){ if(musicTimer) clearInterval(musicTimer); musicTimer=null; }
 
-function startStation(stationId) {
-  if (characterMoving) return; // Evitar clics mientras se mueve
+function createTextTexture(text, color="#e8ffff") {
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;
+  const c=canvas.getContext("2d");c.fillStyle="#0b3040";c.fillRect(0,0,512,128);
+  c.strokeStyle="#55d9cb";c.lineWidth=6;c.strokeRect(4,4,504,120);
+  c.fillStyle=color;c.font="bold 32px Arial";c.textAlign="center";c.textBaseline="middle";c.fillText(text,256,64,470);
+  const tex=new THREE.CanvasTexture(canvas);return new THREE.MeshBasicMaterial({map:tex});
+}
+
+function addBox(parent,w,h,d,x,y,z,mat) {
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+
+function buildPharmacy() {
+  const floorMat=new THREE.MeshStandardMaterial({color:0xdce8e7,roughness:.8});
+  const wallMat=new THREE.MeshStandardMaterial({color:0xeaf3f3,roughness:.9});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x18394b,roughness:.6});
+  const tealMat=new THREE.MeshStandardMaterial({color:0x28b9ad,roughness:.5});
+  const glassMat=new THREE.MeshStandardMaterial({color:0x8adbd4,transparent:true,opacity:.35,roughness:.15});
+  addBox(pharmacyGroup,24,.35,20,0,-.2,0,floorMat);
+  addBox(pharmacyGroup,24,7,.35,0,3.3,-10,wallMat);
+  addBox(pharmacyGroup,.35,7,20,-12,3.3,0,wallMat);
+  addBox(pharmacyGroup,.35,7,20,12,3.3,0,wallMat);
+  addBox(pharmacyGroup,24,7,.35,0,3.3,10,wallMat);
+  addBox(pharmacyGroup,24,.25,20,0,6.8,0,new THREE.MeshStandardMaterial({color:0x193b4c}));
   
-  const mission = missions[stationId - 1];
+  for(let x=-10;x<=10;x+=2) for(let z=-8;z<=8;z+=2) {
+    const tile=addBox(pharmacyGroup,1.96,.025,1.96,x,-.015,z,new THREE.MeshStandardMaterial({color:(x+z)%4===0?0xe5efed:0xd7e4e2,roughness:1}));
+  }
   
-  // Mover personaje primero
-  moveCharacterTo(stationId);
-  
-  // Esperar a que llegue para abrir la evaluación
-  setTimeout(() => {
-    if (save.completed.includes(mission.id)) {
-      showModal(`<p class="eyebrow">MISIÓN COMPLETADA</p><h2>${mission.title}</h2><p>Ya completaste esta misión. Puedes revisar las demás estaciones.</p><div class="feedback">Puntaje acumulado: ${save.score} XP</div>`);
-      return;
+  for(let side of [-1,1]) {
+    for(let z=-6;z<=6;z+=4) {
+      addBox(pharmacyGroup,.65,3.2,2.8,side*10,1.6,z,darkMat);
+      for(let y=.55;y<3;y+=.72) {
+        addBox(pharmacyGroup,.82,.09,2.95,side*9.55,y,z,tealMat);
+        for(let n=0;n<5;n++) {
+          const colors=[0xf4b85c,0x6fb8e7,0x80c99a,0xc49adf,0xf18c91];
+          addBox(pharmacyGroup,.27,.45,.34,side*9.55-.25+(n*.13),y+.29,z-1.05+n*.48,new THREE.MeshStandardMaterial({color:colors[(n+Math.floor(z))%5+5*0]||0x7ab9c5}));
+        }
+      }
     }
-    openQuestion(mission);
-  }, 1300);
-}
-
-function openQuestion(mission) {
-  activeQuestion = mission;
-  activeQuestion.questionIndex = 0;
-  activeQuestion.correctCount = 0;
-  selectedAnswer = null;
-  answered = false;
-  renderMissionQuestion();
-}
-
-function renderMissionQuestion() {
-  const m = activeQuestion, q = m.questions[m.questionIndex];
-  selectedAnswer = null;
-  answered = false;
-  showModal(`<p class="eyebrow">${m.topic.toUpperCase()} · PREGUNTA ${m.questionIndex+1}/${m.questions.length}</p><h2>${m.title}</h2><div class="progress-track"><div style="width:${m.questionIndex/m.questions.length*100}%"></div></div><p>${q.q}</p><div class="question-options">${q.o.map((o,i)=>`<button class="answer-option" data-answer="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join("")}</div><div id="answer-feedback"></div><button id="submit-answer" class="primary modal-action" disabled>Confirmar respuesta</button>`);
-  document.querySelectorAll("[data-answer]").forEach(btn => btn.addEventListener("click", () => {
-    if (answered) return;
-    selectedAnswer = Number(btn.dataset.answer);
-    document.querySelectorAll("[data-answer]").forEach(x => x.classList.toggle("selected", x === btn));
-    $("submit-answer").disabled = false;
-    beep(440, .07);
-  }));
-  $("submit-answer").addEventListener("click", submitAnswer);
-  speak(q.q + "  " + q.o.map((o,i) => `Opción ${String.fromCharCode(65+i)}: ${o}`).join(".  "));
-}
-
-function submitAnswer() {
-  if (selectedAnswer === null || answered) return;
-  answered = true;
-  const q = activeQuestion.questions[activeQuestion.questionIndex], correct = selectedAnswer === q.a;
-  document.querySelectorAll("[data-answer]").forEach((b,i) => {
-    b.disabled = true;
-    if (i === q.a) b.classList.add("correct");
-    else if (i === selectedAnswer) b.classList.add("wrong");
+  }
+  
+  addBox(pharmacyGroup,7,1.1,1.3,0,.55,-7.5,darkMat);
+  addBox(pharmacyGroup,7,.12,1.35,0,1.15,-7.5,tealMat);
+  addBox(pharmacyGroup,5,1.6,.12,0,2.1,-8.12,glassMat);
+  
+  for(let x of [-7,0,7]) addBox(pharmacyGroup,2.8,.12,.45,x,6.2,-1,new THREE.MeshBasicMaterial({color:0xc9fff8}));
+  
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(5,1.1),createTextTexture("LABORATORIO ANTÜ · SEGURIDAD DEL PACIENTE"));
+  sign.position.set(0,5.1,-9.78);pharmacyGroup.add(sign);
+  
+  const stationDefs=[
+    {id:1,pos:[0,0,-5],label:"RECEPCIÓN"},
+    {id:2,pos:[-5,0,1],label:"DISPENSACIÓN"},
+    {id:3,pos:[5,0,1],label:"LABORATORIO"},
+    {id:4,pos:[-5,0,6],label:"BODEGA"},
+    {id:5,pos:[5,0,6],label:"FARMACIA CHILE"},
+    {id:6,pos:[0,0,7],label:"EVALUACIÓN FINAL"}
+  ];
+  
+  // ← CAMBIO: Estaciones con Misión 1 destacada en dorado
+  stationDefs.forEach((s,i)=>{
+    const g=new THREE.Group();g.position.set(...s.pos);pharmacyGroup.add(g);
+    
+    const isFirst = s.id === 1;
+    const ringColor = isFirst ? 0xffc86b : 0x39e2ce;
+    const ringSize = isFirst ? 1.1 : 0.85;
+    const ringTube = isFirst ? 0.1 : 0.075;
+    
+    const ring=new THREE.Mesh(
+      new THREE.TorusGeometry(ringSize, ringTube, 10, 48),
+      new THREE.MeshBasicMaterial({color: ringColor})
+    );
+    ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
+    
+    const orbColor = isFirst ? 0xffd966 : 0x8ffff0;
+    const orbEmissive = isFirst ? 0xffa500 : 0x26bcae;
+    const orbSize = isFirst ? 0.3 : 0.22;
+    
+    const orb=new THREE.Mesh(
+      new THREE.SphereGeometry(orbSize, 18, 18),
+      new THREE.MeshStandardMaterial({color: orbColor, emissive: orbEmissive, emissiveIntensity: isFirst ? 2.5 : 1.8})
+    );
+    orb.position.y=1.25;g.add(orb);
+    
+    const labelText = isFirst ? "MISIÓN 1 · INICIO" : s.label;
+    const label=new THREE.Mesh(
+      new THREE.PlaneGeometry(isFirst ? 2.6 : 2.1, 0.48),
+      createTextTexture(labelText, isFirst ? "#ffc86b" : "#e8ffff")
+    );
+    label.position.y=2.05;label.rotation.x=-.12;g.add(label);
+    
+    interactables.push({id:s.id,group:g,baseY:1.25,orb,ring});
   });
-  if (correct) {
-    activeQuestion.correctCount++;
-    save.score += 100;
-    save.xp += 100;
-    save.streak++;
-    save.bestStreak = Math.max(save.bestStreak, save.streak);
-    beep(660, .12);
-    setTimeout(() => beep(880, .16), 120);
-  } else {
-    save.streak = 0;
-    beep(180, .2, "sawtooth");
-  }
-  $("answer-feedback").innerHTML = `<div class="feedback"><b>${correct ? "¡Correcto! +100 XP" : "Respuesta incorrecta"}</b><br>${q.e}</div>`;
-  const last = activeQuestion.questionIndex === activeQuestion.questions.length - 1;
-  $("submit-answer").textContent = last ? "Finalizar evaluación" : "Siguiente pregunta";
-  $("submit-answer").disabled = false;
-  $("submit-answer").onclick = () => {
-    if (!last) { activeQuestion.questionIndex++; persist(); renderMissionQuestion(); return; }
-    const total = activeQuestion.questions.length, hits = activeQuestion.correctCount, pct = Math.round(hits/total*100), passed = pct >= 70;
-    if (passed) {
-      if (!save.completed.includes(activeQuestion.id)) save.completed.push(activeQuestion.id);
-      save.score += 300;
-      save.xp += 300;
-      if (hits === total) { save.score += 100; save.xp += 100; }
-      recordRanking();
-    }
-    persist();
-    updateHud();
-    showModal(`<p class="eyebrow">RESULTADO DE LA EVALUACIÓN</p><h2>${passed ? "¡Etapa superada!" : "Etapa no superada"}</h2><div class="feedback"><b>${hits} de ${total} respuestas correctas · ${pct}%</b><br>${passed ? "Alcanzaste el mínimo de aprobación del 70%." : "Necesitas al menos 70% para aprobar. Revisa las explicaciones y vuelve a intentarlo."}<br>${passed ? "Bono de etapa: +300 XP" : "No se otorgan puntos de aprobación en esta etapa."}</div><p>${passed ? "La etapa quedó registrada como aprobada." : "Puedes repetir la evaluación para demostrar el aprendizaje."}</p><button id="result-continue" class="primary modal-action">${passed ? "Continuar" : "Reintentar"}</button>`);
-    $("result-continue").onclick = () => {
-      if (!passed) { openQuestion(activeQuestion); return; }
-      if (save.completed.length === missions.length) { save.score += 500; save.xp += 500; persist(); recordRanking(); showCompletion(); }
-      else closeModal();
-    };
-  };
-  persist();
 }
 
-function recordRanking() {
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem(RANK_KEY) || "[]"); } catch {}
-  const existing = list.find(x => x.name.toLowerCase() === save.name.toLowerCase());
-  if (existing) {
-    existing.score = Math.max(existing.score, save.score);
-    existing.completed = Math.max(existing.completed, save.completed.length);
-    existing.date = new Date().toISOString();
-  } else {
-    list.push({ name: save.name, score: save.score, completed: save.completed.length, date: new Date().toISOString() });
-  }
-  list.sort((a,b) => b.score - a.score);
-  localStorage.setItem(RANK_KEY, JSON.stringify(list.slice(0, 20)));
+function buildCharacter() {
+  character=new THREE.Group();
+  const coat=new THREE.MeshStandardMaterial({color:0xf4fbff,roughness:.85});
+  const skin=new THREE.MeshStandardMaterial({color:0xd59b78});
+  const hair=new THREE.MeshStandardMaterial({color:0x273442});
+  const pants=new THREE.MeshStandardMaterial({color:0x28475d});
+  const body= new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,5,10),coat);body.position.y=1.15;body.castShadow=true;character.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),skin);head.position.y=1.95;head.castShadow=true;character.add(head);
+  const haircap=new THREE.Mesh(new THREE.SphereGeometry(.35,20,12,0,Math.PI*2,0,Math.PI*.55),hair);haircap.position.y=2.08;character.add(haircap);
+  const legGeo=new THREE.CapsuleGeometry(.15,.55,4,8);
+  for(let x of [-.2,.2]){const leg=new THREE.Mesh(legGeo,pants);leg.position.set(x,.45,0);leg.castShadow=true;character.add(leg);}
+  const badge=addBox(character,.24,.3,.04,.28,1.45,-.39,new THREE.MeshStandardMaterial({color:0x35cfc0,emissive:0x0d625d}));
+  character.position.set(0,0,4);pharmacyGroup.add(character);
 }
 
-function showCompletion() {
+function init3D() {
+  if(sceneReady)return;
+  const container=$("scene-container");
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8cf);scene.fog=new THREE.Fog(0x9bc8cf,18,38);
+  camera=new THREE.PerspectiveCamera(60,container.clientWidth/container.clientHeight,.1,100);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+  container.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xe4ffff,0x4a6570,2));
+  const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+  pharmacyGroup=new THREE.Group();scene.add(pharmacyGroup);buildPharmacy();buildCharacter();
+  clock=new THREE.Clock();sceneReady=true;resize3D();window.addEventListener("resize",resize3D);
+  
+  // ← NUEVO: Cámara inicial apuntando hacia la Misión 1 (Recepción, en pos [0,0,-5])
+  camera.position.set(0, 4, 6);
+  camera.lookAt(0, 1.5, -5);
+  
+  animate();
+}
+
+function resize3D(){if(!renderer||!camera)return;const c=$("scene-container");camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();renderer.setSize(c.clientWidth,c.clientHeight);}
+
+function animate(){
+  requestAnimationFrame(animate);if(!sceneReady)return;
+  const dt=Math.min(clock.getDelta(),.04);
+  
+  if(!paused && character){
+    const dir=new THREE.Vector3((keys.KeyD||movement.right?1:0)-(keys.KeyA||movement.left?1:0),0,(keys.KeyS||movement.back?1:0)-(keys.KeyW||movement.forward?1:0));
+    if(dir.lengthSq()>0){dir.normalize();character.position.addScaledVector(dir,dt*4.0);character.position.x=THREE.MathUtils.clamp(character.position.x,-8.5,8.5);character.position.z=THREE.MathUtils.clamp(character.position.z,-7.5,8);character.rotation.y=Math.atan2(dir.x,dir.z);}
+    
+    // ← CAMBIO: La Misión 1 (id=1) pulsa más rápido y más alto
+    interactables.forEach((it,i)=>{
+      const isFirst = it.id === 1;
+      const speed = isFirst ? 0.004 : 0.002;
+      const amplitude = isFirst ? 0.2 : 0.13;
+      const opacitySpeed = isFirst ? 0.005 : 0.003;
+      const opacityAmp = isFirst ? 0.3 : 0.2;
+      
+      it.orb.position.y = it.baseY + Math.sin(performance.now() * speed + i) * amplitude;
+      it.ring.material.opacity = 0.7 + Math.sin(performance.now() * opacitySpeed + i) * opacityAmp;
+    });
+    
+    const near=getNearestStation();$("interaction-hint").textContent=near?`Presiona E para iniciar: ${missions[near.id-1].zone}`:"WASD para moverte · E para iniciar evaluación";
+  }
+  
+  const target=new THREE.Vector3(character.position.x,1.5,character.position.z);
+  const camOffset=new THREE.Vector3(0,5.5,8.5).applyAxisAngle(new THREE.Vector3(0,1,0),character.rotation.y);
+  camera.position.lerp(target.clone().add(camOffset),.09);camera.lookAt(target);
+  renderer.render(scene,camera);
+}
+
+function getNearestStation(){
+  if(!character)return null;let best=null,dist=2.5;
+  interactables.forEach(it=>{const d=character.position.distanceTo(it.group.position);if(d<dist){dist=d;best=it;}});
+  return best;
+}
+
+function interact(){
+  if(paused||$("modal-layer").classList.contains("hidden")===false)return;
+  const station=getNearestStation();
+  if(!station){beep(180,.08,"triangle");return;}
+  const mission=missions[station.id-1];
+  if(save.completed.includes(mission.id)){showModal(`<p class="eyebrow">MISIÓN COMPLETADA</p><h2>${mission.title}</h2><p>Ya completaste esta misión. Puedes revisar las demás estaciones.</p><div class="feedback">Puntaje acumulado: ${save.score} XP</div>`);return;}
+  openQuestion(mission);
+}
+
+function openQuestion(mission){
+  activeQuestion=mission; activeQuestion.questionIndex=0; activeQuestion.correctCount=0;
+  selectedAnswer=null;answered=false; renderMissionQuestion();
+}
+
+function renderMissionQuestion(){
+  const m=activeQuestion,q=m.questions[m.questionIndex];selectedAnswer=null;answered=false;
+  showModal(`<p class="eyebrow">${m.topic.toUpperCase()} · PREGUNTA ${m.questionIndex+1}/${m.questions.length}</p><h2>${m.title}</h2><div class="progress-track"><div style="width:${m.questionIndex/m.questions.length*100}%"></div></div><p>${q.q}</p><div class="question-options">${q.o.map((o,i)=>`<button class="answer-option" data-answer="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join("")}</div><div id="answer-feedback"></div><button id="submit-answer" class="primary modal-action" disabled>Confirmar respuesta</button>`);
+  document.querySelectorAll("[data-answer]").forEach(btn=>btn.addEventListener("click",()=>{if(answered)return;selectedAnswer=Number(btn.dataset.answer);document.querySelectorAll("[data-answer]").forEach(x=>x.classList.toggle("selected",x===btn));$("submit-answer").disabled=false;beep(440,.07);}));
+  $("submit-answer").addEventListener("click",submitAnswer);
+  speak(q.q+"  "+q.o.map((o,i)=>`Opción ${String.fromCharCode(65+i)}: ${o}`).join(".  "));
+}
+
+function submitAnswer(){
+  if(selectedAnswer===null||answered)return;answered=true;
+  const q=activeQuestion.questions[activeQuestion.questionIndex],correct=selectedAnswer===q.a;
+  document.querySelectorAll("[data-answer]").forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add("correct");else if(i===selectedAnswer)b.classList.add("wrong");});
+  if(correct){activeQuestion.correctCount++;save.score+=100;save.xp+=100;save.streak++;save.bestStreak=Math.max(save.bestStreak,save.streak);beep(660,.12);setTimeout(()=>beep(880,.16),120);}else{save.streak=0;beep(180,.2,"sawtooth");}
+  $("answer-feedback").innerHTML=`<div class="feedback"><b>${correct?"¡Correcto! +100 XP":"Respuesta incorrecta"}</b><br>${q.e}</div>`;
+  const last=activeQuestion.questionIndex===activeQuestion.questions.length-1;
+  $("submit-answer").textContent=last?"Finalizar evaluación":"Siguiente pregunta";$("submit-answer").disabled=false;
+  $("submit-answer").onclick=()=>{
+    if(!last){activeQuestion.questionIndex++;persist();renderMissionQuestion();return;}
+    const total=activeQuestion.questions.length,hits=activeQuestion.correctCount,pct=Math.round(hits/total*100),passed=pct>=70;
+    if(passed){if(!save.completed.includes(activeQuestion.id))save.completed.push(activeQuestion.id);save.score+=300;save.xp+=300;if(hits===total){save.score+=100;save.xp+=100;}recordRanking();}
+    persist();updateHud();
+    showModal(`<p class="eyebrow">RESULTADO DE LA EVALUACIÓN</p><h2>${passed?"¡Etapa superada!":"Etapa no superada"}</h2><div class="feedback"><b>${hits} de ${total} respuestas correctas · ${pct}%</b><br>${passed?"Alcanzaste el mínimo de aprobación del 70%.":"Necesitas al menos 70% para aprobar. Revisa las explicaciones y vuelve a intentarlo."}<br>${passed?"Bono de etapa: +300 XP":"No se otorgan puntos de aprobación en esta etapa."}</div><p>${passed?"La etapa quedó registrada como aprobada.":"Puedes repetir la evaluación para demostrar el aprendizaje."}</p><button id="result-continue" class="primary modal-action">${passed?"Continuar":"Reintentar"}</button>`);
+    $("result-continue").onclick=()=>{if(!passed){openQuestion(activeQuestion);return;}if(save.completed.length===missions.length){save.score+=500;save.xp+=500;persist();recordRanking();showCompletion();}else closeModal();};
+  };persist();
+}
+
+function showToast(message){
+  $("interaction-hint").textContent=message;setTimeout(()=>{$("interaction-hint").textContent="WASD para moverte · E para iniciar evaluación";},2400);
+}
+
+function recordRanking(){
+  let list=[];try{list=JSON.parse(localStorage.getItem(RANK_KEY)||"[]");}catch{}
+  const existing=list.find(x=>x.name.toLowerCase()===save.name.toLowerCase());
+  if(existing){existing.score=Math.max(existing.score,save.score);existing.completed=Math.max(existing.completed,save.completed.length);existing.date=new Date().toISOString();}
+  else list.push({name:save.name,score:save.score,completed:save.completed.length,date:new Date().toISOString()});
+  list.sort((a,b)=>b.score-a.score);localStorage.setItem(RANK_KEY,JSON.stringify(list.slice(0,20)));
+}
+
+function showCompletion(){
   recordRanking();
   showModal(`<p class="eyebrow">CERTIFICADO DE SIMULACIÓN</p><h2>¡Desafío completado, ${save.name}!</h2><p>Has aprobado las seis etapas de formación técnica farmacéutica.</p><div class="feedback"><b>Puntaje final: ${save.score.toLocaleString("es-CL")} XP</b><br>Etapas: 6/6 · Mejor racha: ${save.bestStreak}</div><p>Recuerda que este juego es un recurso educativo y no sustituye protocolos, normativa vigente ni juicio profesional.</p><button id="export-final" class="primary modal-action">Descargar resultados TXT</button>`);
-  $("export-final").addEventListener("click", exportTxt);
+  $("export-final").addEventListener("click",exportTxt);
 }
 
-function exportTxt() {
-  const lines = ["LABORATORIO ANTÜ: MISIÓN SEGURIDAD DEL PACIENTE", "==============================", `Jugador: ${save.name}`, `Puntaje: ${save.score} XP`, `Experiencia: ${save.xp} XP`, `Etapas aprobadas: ${save.completed.length}/${missions.length}`, `Mejor racha: ${save.bestStreak}`, "", "ESTADO DE MISIONES", ...missions.map(m => `${m.title}: ${save.completed.includes(m.id) ? "Completada" : "Pendiente"}`), "", "Advertencia: resultado educativo; no constituye consejo ni indicación clínica.", "==============================", `Actualizado: ${save.updatedAt || new Date().toISOString()}`];
-  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `laboratorio-antu-${save.name.replace(/[^a-z0-9_-]/gi, "_")}.txt`;
-  a.click();
-  URL.revokeObjectURL(url);
+function exportTxt(){
+  const lines=["LABORATORIO ANTÜ: MISIÓN SEGURIDAD DEL PACIENTE","==============================",`Jugador: ${save.name}`,`Puntaje: ${save.score} XP`,`Experiencia: ${save.xp} XP`,`Etapas aprobadas: ${save.completed.length}/${missions.length}`,`Mejor racha: ${save.bestStreak}`,"","ESTADO DE MISIONES",...missions.map(m=>`${m.title}: ${save.completed.includes(m.id)?"Completada":"Pendiente"}`),"","Advertencia: resultado educativo; no constituye consejo ni indicación clínica.","==============================",`Actualizado: ${save.updatedAt||new Date().toISOString()}`];
+  const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`laboratorio-antu-${save.name.replace(/[^a-z0-9_-]/gi,"_")}.txt`;a.click();URL.revokeObjectURL(url);
 }
 
-function showMissions() {
-  showModal(`<p class="eyebrow">TU RECORRIDO</p><h2>Panel de misiones</h2><p>Haz clic en una estación del mapa para mover al químico farmacéutico e iniciar cada desafío. Puedes completarlos en cualquier orden.</p><div class="mission-list">${missions.map(m => `<div class="mission-row"><div class="number">${m.id}</div><div><b>${m.title}</b><small>${m.topic} · ${m.questions.length} preguntas · aprobación 70%</small></div><span class="status">${save.completed.includes(m.id) ? "✓ APROBADA" : "PENDIENTE"}</span></div>`).join("")}</div>`);
+function showMissions(){
+  showModal(`<p class="eyebrow">TU RECORRIDO</p><h2>Panel de misiones</h2><p>Acércate a los marcadores luminosos del escenario para iniciar cada desafío. Puedes completarlos en cualquier orden.</p><div class="mission-list">${missions.map(m=>`<div class="mission-row"><div class="number">${m.id}</div><div><b>${m.title}</b><small>${m.topic} · ${m.questions.length} preguntas · aprobación 70%</small></div><span class="status">${save.completed.includes(m.id)?"✓ APROBADA":"PENDIENTE"}</span></div>`).join("")}</div>`);
 }
 
-function showSettings() {
+function showSettings(){
   showModal(`<p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2> <div class="setting-row"><span>Leer preguntas en voz alta</span><input id="voice-toggle" type="checkbox" ${voiceEnabled?"checked":""}></div> <div class="setting-row"><span>Música de fondo</span><input id="music-toggle" type="checkbox" ${musicEnabled?"checked":""}></div> <div class="setting-row"><span>Efectos de sonido</span><input id="sound-toggle" type="checkbox" ${soundEnabled?"checked":""}></div> <p>La narración utiliza las voces disponibles en tu navegador. La disponibilidad y pronunciación pueden variar según el dispositivo.</p> <button id="settings-save" class="primary modal-action">Guardar preferencias</button>`);
-  $("settings-save").addEventListener("click", () => {
-    voiceEnabled = $("voice-toggle").checked;
-    musicEnabled = $("music-toggle").checked;
-    soundEnabled = $("sound-toggle").checked;
-    if (musicEnabled) startMusic(); else stopMusic();
-    closeModal();
-  });
+  $("settings-save").addEventListener("click",()=>{voiceEnabled=$("voice-toggle").checked;musicEnabled=$("music-toggle").checked;soundEnabled=$("sound-toggle").checked;if(musicEnabled)startMusic();else stopMusic();closeModal();});
 }
 
-function showRanking() {
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem(RANK_KEY) || "[]"); } catch {}
-  const rows = list.length ? list.map((r,i) => `<div class="ranking-row"><span>${i+1}. ${escapeHtml(r.name)}</span><b>${r.score.toLocaleString("es-CL")} XP</b></div>`).join("") : "<p>Aún no hay puntuaciones guardadas en este navegador.</p>";
+function showRanking(){
+  let list=[];try{list=JSON.parse(localStorage.getItem(RANK_KEY)||"[]");}catch{}
+  const rows=list.length?list.map((r,i)=>`<div class="ranking-row"><span>${i+1}. ${escapeHtml(r.name)}</span><b>${r.score.toLocaleString("es-CL")} XP</b></div>`).join(""):"<p>Aún no hay puntuaciones guardadas en este navegador.</p>";
   showModal(`<p class="eyebrow">MEJORES RESULTADOS EN ESTE DISPOSITIVO</p><h2>Ranking local</h2>${rows}<p>Este ranking se almacena localmente en el navegador. No es una tabla global compartida entre jugadores.</p>`);
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function pauseGame(){
+  paused=!paused;
+  if(paused){stopMusic();showModal(`<p class="eyebrow">PAUSA</p><h2>Juego pausado</h2><p>Tu progreso se guarda automáticamente en este navegador.</p><button id="resume-game" class="primary modal-action">Continuar jugando</button><button id="pause-missions" class="secondary modal-action">Ver misiones</button>`);$("resume-game").onclick=()=>{closeModal();paused=false;startMusic();};$("pause-missions").onclick=()=>{showMissions();};}
+  else{closeModal();startMusic();}
 }
 
-function pauseGame() {
-  paused = !paused;
-  if (paused) {
-    stopMusic();
-    showModal(`<p class="eyebrow">PAUSA</p><h2>Juego pausado</h2><p>Tu progreso se guarda automáticamente en este navegador.</p><button id="resume-game" class="primary modal-action">Continuar jugando</button><button id="pause-missions" class="secondary modal-action">Ver misiones</button>`);
-    $("resume-game").onclick = () => { closeModal(); paused = false; startMusic(); };
-    $("pause-missions").onclick = () => { showMissions(); };
-  } else {
-    closeModal();
-    startMusic();
-  }
-}
-
-function startGame(name, continueExisting = false) {
-  player = name.trim().slice(0, 24) || "Jugador";
-  if (continueExisting) { save = loadSave() || defaultSave(player); save.name = player; }
-  else { save = defaultSave(player); }
+function startGame(name,continueExisting=false){
+  player=name.trim().slice(0,24)||"Jugador";
+  if(continueExisting){save=loadSave()||defaultSave(player);save.name=player;}
+  else{save=defaultSave(player);}
   persist();
-  $("start-screen").classList.add("hidden");
-  $("game-screen").classList.remove("hidden");
-  paused = false;
-  startMusic();
-  updateHud();
-  updateStations();
+  $("start-screen").classList.add("hidden");$("game-screen").classList.remove("hidden");
+  init3D();paused=false;startMusic();updateHud();
   
-  // Posicionar personaje en el centro (ya está por CSS)
-  // No necesitamos setTimeout
-
-  if (!localStorage.getItem("pharmaQuest3D_voice_asked")) {
-    showModal(`<p class="eyebrow">BIENVENIDA</p><h2>¡Bienvenido a Laboratorio Antü, ${escapeHtml(player)}!</h2><p>¿Quieres que te lea las preguntas durante las misiones?</p><div class="start-actions"><button id="voice-yes" class="primary">Sí, leer preguntas</button><button id="voice-no" class="secondary">No, gracias</button></div>`);
-    $("voice-yes").onclick = () => { voiceEnabled = true; localStorage.setItem("pharmaQuest3D_voice_asked", "1"); closeModal(); speak("Bienvenido a Laboratorio Antü. Supera seis evaluaciones de unidades, concentraciones, cálculos de dosis, dermatología y dispensación."); };
-    $("voice-no").onclick = () => { voiceEnabled = false; localStorage.setItem("pharmaQuest3D_voice_asked", "1"); closeModal(); };
+  // ← NUEVO: Mensaje de bienvenida hablado automáticamente
+  setTimeout(() => {
+    const bienvenida = `Bienvenido al Laboratorio Antü, ${player}. Tu primera misión es la estación de Recepción, marcada en color dorado. Acércate y presiona la letra E para comenzar la evaluación.`;
+    speak(bienvenida);
+  }, 1500);
+  
+  // ← MODIFICADO: Ya no pregunta si quiere narración, la activa por defecto al inicio
+  if(!localStorage.getItem("pharmaQuest3D_voice_asked")){
+    localStorage.setItem("pharmaQuest3D_voice_asked", "1");
+    voiceEnabled = true;
   }
 }
 
-function bindControls() {
-  document.querySelectorAll('.station').forEach(station => {
-    station.addEventListener('click', () => {
-      const stationId = parseInt(station.dataset.station);
-      startStation(stationId);
-    });
+function bindControls(){
+  window.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE"||e.code==="Enter")interact();if(e.code==="Escape"&&!$("game-screen").classList.contains("hidden"))pauseGame();});
+  window.addEventListener("keyup",e=>keys[e.code]=false);
+  document.querySelectorAll("[data-move]").forEach(btn=>{
+    const key=btn.dataset.move;const set=v=>{movement[key]=v;};
+    btn.addEventListener("pointerdown",e=>{e.preventDefault();set(true);});["pointerup","pointercancel","pointerleave"].forEach(ev=>btn.addEventListener(ev,()=>set(false)));
   });
-
-  $("pause-button").addEventListener("click", pauseGame);
-  $("missions-button").addEventListener("click", showMissions);
-  $("sound-button").addEventListener("click", () => { soundEnabled = !soundEnabled; $("sound-button").textContent = `♫ Sonido: ${soundEnabled ? "Sí" : "No"}`; if (soundEnabled) beep(); });
-  $("save-button").addEventListener("click", () => { persist(); exportTxt(); alert("Progreso guardado y TXT descargado"); });
-  $("modal-close").addEventListener("click", () => { closeModal(); if (paused) { paused = false; startMusic(); } });
-  $("modal-layer").addEventListener("click", e => { if (e.target === $("modal-layer")) closeModal(); });
-  $("new-game").addEventListener("click", () => {
-    const n = $("player-name").value.trim();
-    if (!n) { $("player-name").focus(); $("player-name").placeholder = "Primero escribe tu nombre"; return; }
-    startGame(n, false);
-  });
-  $("continue-game").addEventListener("click", () => {
-    const old = loadSave();
-    const n = $("player-name").value.trim() || old?.name;
-    if (!old) { showModal("<h2>No hay partida guardada</h2><p>Inicia una nueva partida para comenzar.</p>"); return; }
-    startGame(n, true);
-  });
-  $("open-settings").addEventListener("click", showSettings);
-  $("open-ranking").addEventListener("click", showRanking);
+  $("mobile-interact").addEventListener("click",interact);
+  $("pause-button").addEventListener("click",pauseGame);
+  $("missions-button").addEventListener("click",showMissions);
+  $("sound-button").addEventListener("click",()=>{soundEnabled=!soundEnabled;$("sound-button").textContent=`♫ Sonido: ${soundEnabled?"Sí":"No"}`;if(soundEnabled)beep();});
+  $("save-button").addEventListener("click",()=>{persist();exportTxt();showToast("Progreso guardado y TXT descargado");});
+  $("modal-close").addEventListener("click",()=>{closeModal();if(paused){paused=false;startMusic();}});
+  $("modal-layer").addEventListener("click",e=>{if(e.target===$("modal-layer"))closeModal();});
+  $("new-game").addEventListener("click",()=>{const n=$("player-name").value.trim();if(!n){$("player-name").focus();$("player-name").placeholder="Primero escribe tu nombre";return;}startGame(n,false);});
+  $("continue-game").addEventListener("click",()=>{const old=loadSave();const n=$("player-name").value.trim()||old?.name;if(!old){showModal("<h2>No hay partida guardada</h2><p>Inicia una nueva partida para comenzar.</p>");return;}startGame(n,true);});
+  $("open-settings").addEventListener("click",showSettings);
+  $("open-ranking").addEventListener("click",showRanking);
 }
 
 bindControls();
-
-const oldSave = loadSave();
-if (oldSave) $("player-name").value = oldSave.name || "";
+const oldSave=loadSave();if(oldSave)$("player-name").value=oldSave.name||"";
