@@ -53,6 +53,7 @@ let soundEnabled = true, voiceEnabled = true, musicEnabled = true;
 let audioCtx = null, musicTimer = null;
 let activeQuestion = null, selectedAnswer = null, answered = false;
 let paused = false;
+let characterMoving = false;
 
 function defaultSave(name) {
   return { name, score:0, xp:0, completed:[], currentMission:1, bestStreak:0, streak:0, startedAt:new Date().toISOString(), updatedAt:new Date().toISOString() };
@@ -82,18 +83,41 @@ function updateHud() {
 }
 
 function updateStations() {
-  document.querySelectorAll('.station-card').forEach(card => {
-    const stationId = parseInt(card.dataset.station);
+  document.querySelectorAll('.station').forEach(station => {
+    const stationId = parseInt(station.dataset.station);
     const mission = missions[stationId - 1];
-    const statusEl = card.querySelector('.station-status');
     if (save?.completed?.includes(mission.id)) {
-      card.classList.add('completed');
-      statusEl.textContent = '✓ Completada';
+      station.classList.add('completed');
     } else {
-      card.classList.remove('completed');
-      statusEl.textContent = 'Pendiente';
+      station.classList.remove('completed');
     }
   });
+}
+
+// Mover el personaje a una estación
+function moveCharacterTo(stationId) {
+  const station = document.querySelector(`.station[data-station="${stationId}"]`);
+  if (!station) return;
+  
+  const character = $("character");
+  const scene = document.querySelector('.map-scene');
+  const sceneRect = scene.getBoundingClientRect();
+  const stationRect = station.getBoundingClientRect();
+  
+  // Calcular posición relativa al contenedor
+  const left = stationRect.left - sceneRect.left + stationRect.width / 2;
+  const top = stationRect.top - sceneRect.top + stationRect.height / 2 + 20;
+  
+  character.style.left = `${left}px`;
+  character.style.top = `${top}px`;
+  character.classList.add('moving');
+  characterMoving = true;
+  
+  // Quitar animación de rebote al terminar
+  setTimeout(() => {
+    character.classList.remove('moving');
+    characterMoving = false;
+  }, 1200);
 }
 
 function showModal(html) {
@@ -133,12 +157,21 @@ function startMusic() {
 function stopMusic(){ if(musicTimer) clearInterval(musicTimer); musicTimer=null; }
 
 function startStation(stationId) {
+  if (characterMoving) return; // Evitar clics mientras se mueve
+  
   const mission = missions[stationId - 1];
-  if (save.completed.includes(mission.id)) {
-    showModal(`<p class="eyebrow">MISIÓN COMPLETADA</p><h2>${mission.title}</h2><p>Ya completaste esta misión. Puedes revisar las demás estaciones.</p><div class="feedback">Puntaje acumulado: ${save.score} XP</div>`);
-    return;
-  }
-  openQuestion(mission);
+  
+  // Mover personaje primero
+  moveCharacterTo(stationId);
+  
+  // Esperar a que llegue para abrir la evaluación
+  setTimeout(() => {
+    if (save.completed.includes(mission.id)) {
+      showModal(`<p class="eyebrow">MISIÓN COMPLETADA</p><h2>${mission.title}</h2><p>Ya completaste esta misión. Puedes revisar las demás estaciones.</p><div class="feedback">Puntaje acumulado: ${save.score} XP</div>`);
+      return;
+    }
+    openQuestion(mission);
+  }, 1300);
 }
 
 function openQuestion(mission) {
@@ -246,7 +279,7 @@ function exportTxt() {
 }
 
 function showMissions() {
-  showModal(`<p class="eyebrow">TU RECORRIDO</p><h2>Panel de misiones</h2><p>Selecciona una estación del mapa para iniciar cada desafío. Puedes completarlos en cualquier orden.</p><div class="mission-list">${missions.map(m => `<div class="mission-row"><div class="number">${m.id}</div><div><b>${m.title}</b><small>${m.topic} · ${m.questions.length} preguntas · aprobación 70%</small></div><span class="status">${save.completed.includes(m.id) ? "✓ APROBADA" : "PENDIENTE"}</span></div>`).join("")}</div>`);
+  showModal(`<p class="eyebrow">TU RECORRIDO</p><h2>Panel de misiones</h2><p>Haz clic en una estación del mapa para mover al químico farmacéutico e iniciar cada desafío. Puedes completarlos en cualquier orden.</p><div class="mission-list">${missions.map(m => `<div class="mission-row"><div class="number">${m.id}</div><div><b>${m.title}</b><small>${m.topic} · ${m.questions.length} preguntas · aprobación 70%</small></div><span class="status">${save.completed.includes(m.id) ? "✓ APROBADA" : "PENDIENTE"}</span></div>`).join("")}</div>`);
 }
 
 function showSettings() {
@@ -295,6 +328,14 @@ function startGame(name, continueExisting = false) {
   startMusic();
   updateHud();
   updateStations();
+  
+  // Posicionar personaje en el centro al iniciar
+  setTimeout(() => {
+    const character = $("character");
+    const scene = document.querySelector('.map-scene');
+    character.style.left = `${scene.offsetWidth / 2}px`;
+    character.style.top = `${scene.offsetHeight / 2}px`;
+  }, 100);
 
   if (!localStorage.getItem("pharmaQuest3D_voice_asked")) {
     showModal(`<p class="eyebrow">BIENVENIDA</p><h2>¡Bienvenido a Laboratorio Antü, ${escapeHtml(player)}!</h2><p>¿Quieres que te lea las preguntas durante las misiones?</p><div class="start-actions"><button id="voice-yes" class="primary">Sí, leer preguntas</button><button id="voice-no" class="secondary">No, gracias</button></div>`);
@@ -304,9 +345,9 @@ function startGame(name, continueExisting = false) {
 }
 
 function bindControls() {
-  document.querySelectorAll('.station-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const stationId = parseInt(card.dataset.station);
+  document.querySelectorAll('.station').forEach(station => {
+    station.addEventListener('click', () => {
+      const stationId = parseInt(station.dataset.station);
       startStation(stationId);
     });
   });
