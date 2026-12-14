@@ -1,6 +1,6 @@
 # Laboratorio Antü: Misión Seguridad del Paciente
 
-Videojuego educativo 3D para navegador, preparado para GitHub Pages. El modo elegido es **evaluación**: cada etapa presenta cinco preguntas, retroalimentación explicativa y una calificación.
+Videojuego educativo para navegador, preparado para GitHub Pages. El modo elegido es **evaluación**: cada etapa presenta cinco preguntas, retroalimentación explicativa y una calificación.
 
 ## Seis etapas
 
@@ -24,20 +24,25 @@ En la carpeta del proyecto ejecuta `python -m http.server 8000` y abre `http://l
 3. En **Settings → Pages**, selecciona **Deploy from a branch**, rama `main`, carpeta `/ (root)`.
 4. Guarda y espera la URL pública de GitHub Pages.
 
-No requiere compilación ni servidor propio. Three.js se carga desde jsDelivr y las fuentes desde Google Fonts, por lo que la primera carga requiere Internet.
+No requiere compilación ni servidor propio. Las fuentes se cargan desde Google Fonts, por lo que la primera carga requiere Internet.
 
 ## Controles
 
-- PC: `W`, `A`, `S`, `D` para moverse; `E` para iniciar una evaluación; `Esc` para pausa.
-- Móvil: pad táctil y botón **Interactuar**.
-- Acércate a los marcadores luminosos para iniciar cada etapa.
+- Haz clic en cualquier estación del mapa para iniciar la evaluación.
+- Selecciona una respuesta y confirma.
+- Completa las 6 misiones para obtener el certificado.
+
+## Guardado
+
+El progreso y el ranking se guardan en `localStorage` del navegador. El botón **Guardar** descarga un TXT. GitHub Pages no permite escribir un TXT compartido en el servidor; el ranking de esta versión es local y no sincroniza dispositivos.
 
 ## Características
 
-- **Escenario 3D visible desde el menú**: Al abrir el juego, verás el laboratorio rotando suavemente de fondo.
-- **Guardado automático**: El progreso y el ranking se guardan en `localStorage` del navegador.
-- **Exportar resultados**: El botón **Guardar** descarga un TXT con tus resultados.
+- **Interfaz 2D**: Funciona en cualquier navegador sin necesidad de WebGL.
+- **Guardado automático**: El progreso se guarda automáticamente en cada acción.
+- **Exportar resultados**: Descarga un TXT con tus resultados.
 - **Accesibilidad**: Narración de preguntas en voz alta (opcional).
+- **Responsive**: Funciona en desktop y móvil.
 
 ## Alcance y seguridad
 
