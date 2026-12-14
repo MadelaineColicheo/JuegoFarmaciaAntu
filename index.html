@@ -58,21 +58,17 @@
   <div class="map-floor"></div>
 
   <!-- Líneas conectoras entre estaciones -->
-  <svg class="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-    <!-- Líneas horizontales fila superior -->
-    <line x1="12" y1="25" x2="42" y2="25" class="map-line"/>
-    <line x1="42" y1="25" x2="72" y2="25" class="map-line"/>
-    <!-- Líneas horizontales fila inferior -->
-    <line x1="12" y1="70" x2="42" y2="70" class="map-line"/>
-    <line x1="42" y1="70" x2="72" y2="70" class="map-line"/>
-    <!-- Líneas verticales -->
-    <line x1="12" y1="25" x2="12" y2="70" class="map-line"/>
-    <line x1="42" y1="25" x2="42" y2="70" class="map-line"/>
-    <line x1="72" y1="25" x2="72" y2="70" class="map-line"/>
-    <!-- Línea diagonal decorativa (opcional, da efecto de red) -->
-    <line x1="12" y1="25" x2="42" y2="70" class="map-line-diagonal"/>
-    <line x1="42" y1="25" x2="72" y2="70" class="map-line-diagonal"/>
-  </svg>
+ <svg class="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <!-- Cuadrado exterior que conecta las 4 esquinas -->
+  <rect x="20" y="25" width="60" height="45" class="map-line-square" fill="none"/>
+  
+  <!-- Línea vertical central que conecta Dispensación con Farmacia Chile -->
+  <line x1="50" y1="25" x2="50" y2="70" class="map-line"/>
+  
+  <!-- Líneas diagonales sutiles (opcional, para efecto de red) -->
+  <line x1="20" y1="25" x2="50" y2="70" class="map-line-diagonal"/>
+  <line x1="50" y1="25" x2="80" y2="70" class="map-line-diagonal"/>
+</svg>
 
   <!-- Estaciones -->
 <div class="station" data-station="1" style="left:20%;top:25%">
