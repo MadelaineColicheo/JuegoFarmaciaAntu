@@ -1,4 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@media (max-width: 700px) {
+  .map-scene { height: 400px; }
+  .station-marker { width: 90px; height: 90px; font-size: 42px; }
+  .station[data-station="1"] .station-marker { width: 100px; height: 100px; font-size: 48px; }
+  .station-label { font-size: 10px; top: 100px; padding: 4px 8px; }
+  .station-badge { font-size: 9px; top: -28px; padding: 4px 10px; }
+  .character { width: 70px; height: 100px; }
+}
 
 :root {
   --navy: #071827;
