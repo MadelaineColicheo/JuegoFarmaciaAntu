@@ -230,6 +230,7 @@ function init3D() {
   animate();
 }
 
+
 function resize3D(){if(!renderer||!camera)return;const c=$("scene-container");camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();renderer.setSize(c.clientWidth,c.clientHeight);}
 
 function animate(){
@@ -260,6 +261,7 @@ function animate(){
   
   renderer.render(scene,camera);
 }
+
 
 function getNearestStation(){
   if(!character)return null;let best=null,dist=2.5;
